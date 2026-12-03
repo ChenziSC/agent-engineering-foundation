@@ -1,6 +1,6 @@
 id: "2026-12-03-harness-domain-modularization"
 title: "Harness 领域模块化与依赖方向门禁"
-status: "in-progress"
+status: "archived"
 created_at: "2026-12-03"
 updated_at: "2026-12-03"
 scope:
@@ -23,7 +23,7 @@ artifacts:
   tasks: "./tasks.md"
   research: null
   validation_report: null
-  archive_receipt: null
+  archive_receipt: "./archive-receipt.yaml"
   lifecycle_dir: "./lifecycle"
 freshness:
   status: "current"
@@ -35,4 +35,4 @@ active_context:
   summary: "实现与全量验证（132 项单测、2 项规模回归、仓库/Doctor/Specflow/Knowledge/Distribution 检查）均已通过，等待维护者决定是否归档、提交或进入第二阶段。"
   next_task_id: null
 authorization:
-  terminal_transition_confirmed: false
+  terminal_transition_confirmed: true
