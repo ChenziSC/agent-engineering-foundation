@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { defaultAdapterRegistry } from '../../../../adapters/registry.mjs';
 import { FoundationError } from '../shared/errors.mjs';
@@ -6,7 +8,7 @@ import { REPO_ROOT, REQUIRED_STARTER_FILES, assertSimpleName } from '../shared/c
 import { readProjectManifest } from '../shared/project-manifest.mjs';
 import { checkComponentRegistry } from '../component/validate-registry.mjs';
 import { checkSpecflowGovernance } from '../specflow/governance.mjs';
-import { checkKnowledgeGovernance } from '../knowledge/governance.mjs';
+import { checkKnowledgeGovernance, loadGovernanceIndexes } from '../knowledge/governance.mjs';
 import {
   inspectProjectSourceLink,
   readInstallState,
@@ -14,6 +16,85 @@ import {
   resolveHostSkillsDirectory,
   resolveProjectSourceRuntime,
 } from '../distribution/skills.mjs';
+
+async function collectMarkdownFilesForScan(projectRoot, current, files) {
+  const entries = await readdir(current, { withFileTypes: true });
+  entries.sort((left, right) => left.name.localeCompare(right.name));
+  for (const entry of entries) {
+    if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue;
+    const full = path.join(current, entry.name);
+    if (entry.isDirectory()) {
+      await collectMarkdownFilesForScan(projectRoot, full, files);
+    } else if (entry.isFile() && entry.name.endsWith('.md')) {
+      files.push({ full, relative: relativeInside(projectRoot, full).split(path.sep).join('/') });
+    }
+  }
+}
+
+async function scanDeprecatedGovernanceReferences(projectRoot, deprecatedReferences, knowledgeDir = 'knowledge') {
+  const targets = [];
+  const seen = new Set();
+  const addFile = async (relative) => {
+    const normalized = relative.replace(/\\/gu, '/');
+    if (seen.has(normalized)) return;
+    const full = path.resolve(projectRoot, normalized);
+    try {
+      relativeInside(projectRoot, full);
+      await assertNoSymlinkSegments(projectRoot, full);
+      const stat = await statOrNull(full);
+      if (stat?.isFile() && !stat.isSymbolicLink()) {
+        seen.add(normalized);
+        targets.push({ full, relative: normalized });
+      }
+    } catch {
+      // Invalid or unsafe rule paths are already reported by rule-navigation checks.
+    }
+  };
+  await addFile('AGENTS.md');
+  try {
+    const loaded = await loadGovernanceIndexes(projectRoot);
+    for (const entry of Array.isArray(loaded.codeEntryMap?.entries) ? loaded.codeEntryMap.entries : []) {
+      for (const rulePath of Array.isArray(entry?.module_rules) ? entry.module_rules : []) {
+        if (typeof rulePath === 'string') await addFile(rulePath);
+      }
+    }
+  } catch {
+    // Projects without centralized code-entry-map still scan root AGENTS.md and knowledge/.
+  }
+  const knowledgeRoot = path.join(projectRoot, knowledgeDir);
+  if ((await statOrNull(knowledgeRoot))?.isDirectory()) {
+    await collectMarkdownFilesForScan(projectRoot, knowledgeRoot, targets);
+  }
+  const hits = [];
+  for (const file of targets) {
+    const content = await readFile(file.full, 'utf8');
+    for (const reference of deprecatedReferences) {
+      if (content.includes(reference)) {
+        hits.push({
+          code: 'stale-governance-reference',
+          path: file.relative,
+          reference,
+        });
+      }
+    }
+  }
+  return { scannedFiles: targets.length, hits };
+}
+
+function isIgnoredAndTrackedInGit(projectRoot, relativePath) {
+  const ignored = spawnSync('git', ['check-ignore', '--no-index', '-q', '--', relativePath], {
+    cwd: projectRoot,
+    encoding: 'utf8',
+    stdio: ['ignore', 'ignore', 'ignore'],
+  });
+  if (ignored.status !== 0) return false;
+  const tracked = spawnSync('git', ['ls-files', '--', relativePath], {
+    cwd: projectRoot,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+  return tracked.status === 0 && tracked.stdout.trim().length > 0;
+}
 
 export async function doctorProject(target, { adapterRegistry = defaultAdapterRegistry } = {}) {
   const projectRoot = path.resolve(target);
@@ -44,8 +125,14 @@ export async function doctorProject(target, { adapterRegistry = defaultAdapterRe
   let hostIntegration = null;
   let hostAdapter = null;
   let sourceRuntime = null;
+  let deprecatedReferences = [];
+  let knowledgeDirectory = 'knowledge';
   try {
     manifest = await readProjectManifest(projectRoot);
+    knowledgeDirectory = manifest.directories.knowledge;
+    deprecatedReferences = Array.isArray(manifest.context?.deprecatedReferences)
+      ? manifest.context.deprecatedReferences
+      : [];
     hostIntegration = manifest.integrations.find((integration) => integration.capability === 'host');
     hostAdapter = resolveHost(adapterRegistry, hostIntegration.adapterId);
     const hostSkillsDirectory = resolveHostSkillsDirectory(hostAdapter, projectRoot, hostIntegration);
@@ -103,6 +190,7 @@ export async function doctorProject(target, { adapterRegistry = defaultAdapterRe
 
   try {
     const state = await readInstallState(projectRoot);
+    const hasProjectGit = Boolean(await statOrNull(path.join(projectRoot, '.git')));
     for (const [name, record] of Object.entries(state.records)) {
       try {
         assertSimpleName(name, '已安装 Skill 名称');
@@ -145,12 +233,31 @@ export async function doctorProject(target, { adapterRegistry = defaultAdapterRe
         const digest = await digestTree(destination);
         if (digest !== record.digest) errors.push({ code: 'installed-skill-modified', name, path: record.path });
         else checks.push({ code: 'installed-skill', name, status: 'pass' });
+        if (hasProjectGit && isIgnoredAndTrackedInGit(projectRoot, record.path)) {
+          warnings.push({
+            code: 'tracked-managed-skill-copy',
+            name,
+            path: record.path,
+            message: '受管 Skill 副本已被 .gitignore 忽略，但仍存在于 Git 跟踪索引中',
+          });
+        }
       } catch (error) {
         errors.push({ code: error.code || 'invalid-installed-skill', name, message: error.message });
       }
     }
   } catch (error) {
     errors.push({ code: error.code || 'invalid-install-state', message: error.message });
+  }
+
+  if (deprecatedReferences.length > 0) {
+    const stale = await scanDeprecatedGovernanceReferences(projectRoot, deprecatedReferences, knowledgeDirectory);
+    warnings.push(...stale.hits);
+    checks.push({
+      code: 'stale-references',
+      files: stale.scannedFiles,
+      hits: stale.hits.length,
+      status: stale.hits.length ? 'warn' : 'pass',
+    });
   }
 
   return {

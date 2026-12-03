@@ -28,6 +28,7 @@
 - Harness 根据任务类型、相关路径、Active Meta、Knowledge Registry 和 Code Entry Map 生成最小加载计划；同时提供任务类型和路径时以路径 Route 为更具体选择器，并返回匹配原因、代码入口和未知或冲突 warning；Active Spec 只加载 Meta 实际声明的 Spec、Plan、Tasks，在可配置预算内全文加载，超限时只返回确定性的章节与未完成项位置索引；Registry 使用权威来源摘要暴露知识过期风险，但不自动改写知识状态或正文。
 - Context、Specflow 和 Knowledge 的容量回归使用临时生成的三档合成项目；历史 Spec 可扩展到 1000 个，但正常 Active Spec 固定不超过 3 个，并通过尾部失效回执、来源摘要和悬空 Route 验证完整集合不会漏检。该测试规模不是采用项目的硬性并发门禁。
 - Context Resolver 按请求路径加载根级与祖先规则；Doctor 检查规则文件预算、失效入口、结构性路由矛盾和已登记规则的精确继承重复。精确重复只产生不回显正文的警告，自然语言语义冲突仍由 Agent 或人工判断。
+- 面向高频常规迭代的采用项目，Harness 另提供 Specflow 轻量对齐模式（`specflow alignment check`：三文档上限、`alignment: pending|complete`、diff 自动关联主 Spec、最终纯文档对齐提交与细粒度非行为豁免）和去中心化 Knowledge frontmatter `globs` 轻路由；`change gate` 的 `docs-only` 豁免排除控制类 Markdown 并新增 `scripts-only` 语义豁免；Doctor 新增规则体量 85% 预警、可选 `deprecatedReferences` 死引用扫描和 `.gitignore` 已忽略但仍被跟踪的受管 Skill 副本警告。本仓自举仍维持完整生命周期模式与中心化 Knowledge Registry。
 - 本地 Git Source Control Adapter 使用显式 Include/Exclude 范围，从不可变 Base/Source 计算 Merge Candidate 摘要；范围内脏内容或候选冲突会阻断，且不会自行 Stage、Commit 或 Push。
 - 当存在不可变 Base/Source 时，Change Gate 对完整候选执行一个或多个 Spec 的显式集合关联和 Scope 并集覆盖，或者使用受控路径型豁免；交付阶段逐项复核 Archived Receipt、Lifecycle 摘要链和同一最终候选摘要。Include/Exclude 只限定 Receipt 摘要复核范围，不能缩小关联检查范围。
 - Change Gate 结果是仓库内可复核证据，不是终态授权或外部交付成功证明；当前工作区没有获准形成不可变版本时，应明确记录“未执行”，不得自行提交以让门禁通过。

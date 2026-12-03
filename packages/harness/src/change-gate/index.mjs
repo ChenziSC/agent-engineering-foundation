@@ -8,6 +8,7 @@ import { readStructuredDocument } from '../shared/structured-document.mjs';
 import { findIndexFile, pathsOverlap, safeProjectPath, stringArray } from '../shared/constants.mjs';
 import { governanceConfiguration } from '../shared/project-manifest.mjs';
 import { canonicalJson, verifyLifecycleChain } from '../specflow/archive-receipt.mjs';
+import { isControlMarkdownPath, isSafePackageScriptsOnlyChange } from '../specflow/alignment.mjs';
 
 export async function inspectSourceControlSnapshot(
   target,
@@ -69,16 +70,23 @@ const CHANGE_GATE_EXEMPTIONS = new Set([
   'assets-only',
   'docs-only',
   'generated-only',
+  'scripts-only',
   'styles-only',
   'tests-only',
 ]);
 
-function changeGatePathMatchesExemption(exemption, candidatePath) {
+function changeGatePathMatchesExemption(exemption, candidatePath, { projectRoot, baseRevision, sourceRevision } = {}) {
   const normalized = candidatePath.replace(/\\/gu, '/');
   if (exemption === 'assets-only') {
     return /\.(?:avif|gif|jpe?g|png|svg|webp|woff2?|ttf|otf)$/iu.test(normalized);
   }
-  if (exemption === 'docs-only') return /\.(?:adoc|md|mdx|rst|txt)$/iu.test(normalized);
+  if (exemption === 'docs-only') {
+    return /\.(?:adoc|md|mdx|rst|txt)$/iu.test(normalized) && !isControlMarkdownPath(normalized);
+  }
+  if (exemption === 'scripts-only') {
+    return Boolean(projectRoot && baseRevision && sourceRevision) &&
+      isSafePackageScriptsOnlyChange(projectRoot, baseRevision, sourceRevision, normalized);
+  }
   if (exemption === 'styles-only') return /\.(?:css|less|sass|scss|styl)$/iu.test(normalized);
   if (exemption === 'tests-only') {
     return (
@@ -357,7 +365,14 @@ export async function checkChangeGate(
   let selectedDeliveryProvider = deliveryProvider;
   let selectedRepository = repository;
   if (hasExemption) {
-    const mismatchedPaths = changedPaths.filter((candidate) => !changeGatePathMatchesExemption(exemption, candidate));
+    const mismatchedPaths = changedPaths.filter(
+      (candidate) =>
+        !changeGatePathMatchesExemption(exemption, candidate, {
+          projectRoot,
+          baseRevision: fullSnapshot.baseRevision,
+          sourceRevision: fullSnapshot.sourceRevision,
+        }),
+    );
     if (mismatchedPaths.length) {
       errors.push({ code: 'change-gate-exemption-scope-mismatch', exemption, paths: mismatchedPaths });
     }

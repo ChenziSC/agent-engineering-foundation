@@ -15,6 +15,7 @@ import {
   validKnowledgeProjectionMarker,
 } from '../shared/constants.mjs';
 import { governanceConfiguration } from '../shared/project-manifest.mjs';
+import { discoverFrontmatterKnowledge } from './frontmatter.mjs';
 
 function markdownRuleLines(markdown) {
   const rules = [];
@@ -58,12 +59,21 @@ export async function inspectRuleNavigation(projectRoot, loaded, mappings) {
         continue;
       }
       const buffer = await readFile(absolute);
+      const warningThreshold = Math.floor(loaded.context.maxRuleFileBytes * 0.85);
       if (buffer.length > loaded.context.maxRuleFileBytes) {
         errors.push({
           code: 'rule-file-budget-exceeded',
           path: relative,
           bytes: buffer.length,
           limit: loaded.context.maxRuleFileBytes,
+        });
+      } else if (buffer.length >= warningThreshold) {
+        warnings.push({
+          code: 'rule-file-approaching-budget',
+          path: relative,
+          bytes: buffer.length,
+          limit: loaded.context.maxRuleFileBytes,
+          thresholdBytes: warningThreshold,
         });
       }
       documents.push({ path: relative, bytes: buffer.length, rules: markdownRuleLines(buffer.toString('utf8')) });
@@ -95,7 +105,7 @@ export async function inspectRuleNavigation(projectRoot, loaded, mappings) {
     code: 'rule-navigation',
     ruleFiles: documents.length,
     duplicateInheritedRules: duplicateCount,
-    status: errors.length ? 'fail' : duplicateCount ? 'warn' : 'pass',
+    status: errors.length ? 'fail' : warnings.length ? 'warn' : 'pass',
   });
   return { errors, warnings, checks, documents };
 }
@@ -147,6 +157,42 @@ export async function checkKnowledgeGovernance(target) {
   try {
     loaded = await loadGovernanceIndexes(projectRoot);
   } catch (error) {
+    if (error.code === 'missing-knowledge-index') {
+      try {
+        const config = await governanceConfiguration(projectRoot);
+        const frontmatter = await discoverFrontmatterKnowledge(projectRoot, config.directories.knowledge);
+        if (frontmatter.hasFrontmatterFiles || frontmatter.errors.length > 0) {
+          errors.push(...frontmatter.errors);
+          for (const item of frontmatter.entries) {
+            checks.push({ code: 'knowledge-frontmatter-entry', id: item.id, path: item.path, globs: item.globs.length, status: 'pass' });
+          }
+          const ruleNavigation = await inspectRuleNavigation(projectRoot, { context: config.context }, []);
+          errors.push(...ruleNavigation.errors);
+          warnings.push(...ruleNavigation.warnings);
+          checks.push(...ruleNavigation.checks);
+          return {
+            ok: errors.length === 0,
+            command: 'knowledge-check',
+            mode: 'frontmatter-globs',
+            status: errors.length ? 'fail' : warnings.length ? 'warn' : 'pass',
+            target: projectRoot,
+            errors,
+            warnings,
+            checks,
+          };
+        }
+      } catch (frontmatterError) {
+        return {
+          ok: false,
+          command: 'knowledge-check',
+          status: 'fail',
+          target: projectRoot,
+          errors: [{ code: frontmatterError.code || 'invalid-knowledge-index', message: frontmatterError.message }],
+          warnings,
+          checks,
+        };
+      }
+    }
     return {
       ok: false,
       command: 'knowledge-check',
@@ -157,6 +203,8 @@ export async function checkKnowledgeGovernance(target) {
       checks,
     };
   }
+  const frontmatter = await discoverFrontmatterKnowledge(projectRoot, loaded.directories.knowledge);
+  errors.push(...frontmatter.errors);
   const { registry, codeEntryMap, knowledgeRoot } = loaded;
   if (normalizedIndexVersion(registry) !== 1 || !Array.isArray(registry.entries)) {
     errors.push({ code: 'invalid-knowledge-registry' });

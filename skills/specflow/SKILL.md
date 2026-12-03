@@ -29,6 +29,7 @@ description: 将 PRD、Figma 设计稿、Issue、评审纪要或自然语言需�
 agent-foundation specflow check --target <project-root>
 ```
 
+对于不需要维护独立 `meta.yaml`、Receipt 和 `lifecycle/` 审计链的高频常规迭代项目，可选用[轻量对齐模式](references/lightweight-alignment.md)：以最多三份流程 Markdown（[spec-light.md](assets/spec-light.md) + 按需 `plan.md`/`tasks.md`）和 `alignment: pending|complete` frontmatter 管理对齐，并通过 `agent-foundation specflow alignment check --target <project-root> --base <base-ref>` 做确定性校验。两种模式由项目显式选择，不混用于同一事项。
 ## 开始条件
 
 至少需要：

@@ -1,4 +1,12 @@
+---
+owner: "<维护团队或角色>"
+globs:
+  - "src/example/**"
+---
+
 # Knowledge：<标题>
+
+> 说明：顶部 `owner` / `globs` frontmatter 适用于去中心化轻路由模式；使用中心化 Registry 的项目也可保留作为可选路径提示。凡是 Agent 通过搜索代码或读类型/枚举即可直接获得的细节，不要写入本文件。
 
 ## 元信息
 

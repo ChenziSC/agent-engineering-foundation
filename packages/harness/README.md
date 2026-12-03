@@ -29,6 +29,7 @@ node packages/harness/bin/agent-foundation.mjs repository check
 
 ```bash
 node packages/harness/bin/agent-foundation.mjs specflow check --target /path/to/project
+node packages/harness/bin/agent-foundation.mjs specflow alignment check --target /path/to/project --base origin/main
 node packages/harness/bin/agent-foundation.mjs knowledge check --target /path/to/project
 node packages/harness/bin/agent-foundation.mjs context resolve --target /path/to/project --task-type "新增或修改 Skill" --paths skills/example
 node packages/harness/bin/agent-foundation.mjs knowledge projection plan --target /path/to/project --projection /path/to/knowledge-projection.yaml --spec-id example --reviewed-at 2026-08-06 --paths src,packages
@@ -37,6 +38,12 @@ node packages/harness/bin/agent-foundation.mjs knowledge projection verify --tar
 ```
 
 `context resolve --paths .` 明确表示以整个项目根目录作为选择范围；具体文件或目录路径仍只选择与其范围相交的 Active Spec、Knowledge 和规则文件。Projection 的 `apply` 只更新已经由人或 Agent 准备好的正文和 Registry 投影，不生成长期知识。Context Resolver 只基于真实文件生成全文加载计划或 Section Index，不生成第二份摘要事实源。
+
+`specflow alignment check` 提供面向高频常规迭代的轻量对齐门禁：校验无变更或确定性非行为豁免（测试、样式、静态资源、生成物、普通文档且排除 `AGENTS.md`/`SKILL.md` 等控制文档，以及 `package.json` 仅改非构建/非生命周期 `scripts`）、单主 Spec 三文档上限、`alignment: pending|complete` frontmatter、必需章节、`AC-NNN + Verify`、`Knowledge Impact` 及最终纯文档对齐提交。它与完整生命周期模式（`specflow check`）并行共存。
+
+对于不需要中心化 Registry 的采用项目，`knowledge check` 与 `context resolve` 支持直接在 `knowledge/*.md` 顶部使用 `owner` + `globs` frontmatter 做去中心化路径路由；存在中心化 Registry 时继续执行完整索引与来源摘要校验。
+
+`doctor` 在规则文件达到 `maxRuleFileBytes` 的 85% 时提前发出 `rule-file-approaching-budget` 预警；支持在 `agent-foundation.json` 的 `context.deprecatedReferences` 中配置废弃路径/词条以扫描 `stale-governance-reference`；在消费仓 `.gitignore` 已忽略受管 Skill 目录但 Git 仍跟踪对应副本时发出 `tracked-managed-skill-copy` 警告。
 
 Context Resolver 同时收到任务类型和路径时，以路径作为更具体的 Route 选择器；任务类型用于补充匹配原因并诊断未知值或冲突。结果中的 `matchedRoutes` 说明选中的任务 Route 和 `matchReasons`，`startPaths` 聚合这些 Route 声明的代码入口，`warnings` 暴露 `unknown-task-type`、`path-route-not-found` 或 `context-selector-conflict`。代码入口只用于后续定位，不会自动进入 Markdown `loadPlan`；旧有 `ruleFiles`、`knowledge`、`activeSpecs` 和 `excludeByDefault` 字段保持兼容。
 
@@ -71,7 +78,7 @@ node packages/harness/bin/agent-foundation.mjs change gate check --target /path/
 GITHUB_TOKEN=<read-token> node packages/harness/bin/agent-foundation.mjs change gate check --target /path/to/project --base <base-ref> --source <final-source-sha> --spec-id example --phase delivery --required-check 'github-actions/verify@.github/workflows/quality.yml'
 ```
 
-Source Control Adapter 计算不可变 Merge Candidate 和范围摘要；Change Gate 检查候选与 Active Spec Scope 或受控豁免的关系。Delivery 阶段提供 `--required-check` 后，Harness 默认读取 `origin`（没有 `origin` 时要求仓库只有一个 Remote），由注册 Adapter 的 Remote 匹配器自动选择平台和 Repository；`--delivery-remote` 可指定其他 Remote，`--delivery-provider` 与 `--repository` 可成对显式覆盖。当前 GitHub Actions Adapter 只读复核同一最终 Source SHA 的必需 Check，并用 Check Suite 与 Workflow Path 绑定来源；门禁结论只取显式 Check，不要求包含 Delivery 的整个 Workflow Run 先结束。未识别平台、没有对应 Adapter或多 Adapter 同时匹配都会阻断。Remote 路由不猜测哪些检查应成为门禁，该策略仍须由采用方显式声明。
+Source Control Adapter 计算不可变 Merge Candidate 和范围摘要；Change Gate 检查候选与 Active Spec Scope 或受控豁免（`assets-only`、`docs-only` 且排除控制类 Markdown、`generated-only`、`scripts-only`、`styles-only`、`tests-only`）的关系。Delivery 阶段提供 `--required-check` 后，Harness 默认读取 `origin`（没有 `origin` 时要求仓库只有一个 Remote），由注册 Adapter 的 Remote 匹配器自动选择平台和 Repository；`--delivery-remote` 可指定其他 Remote，`--delivery-provider` 与 `--repository` 可成对显式覆盖。当前 GitHub Actions Adapter 只读复核同一最终 Source SHA 的必需 Check，并用 Check Suite 与 Workflow Path 绑定来源；门禁结论只取显式 Check，不要求包含 Delivery 的整个 Workflow Run 先结束。未识别平台、没有对应 Adapter或多 Adapter 同时匹配都会阻断。Remote 路由不猜测哪些检查应成为门禁，该策略仍须由采用方显式声明。
 
 这些 Adapter 均不创建 Commit、远端 Check 或发布，也不把 Check 成功推断为 Branch Protection、合入、部署或上线。
 

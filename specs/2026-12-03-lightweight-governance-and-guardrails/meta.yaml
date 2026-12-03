@@ -1,0 +1,39 @@
+id: "2026-12-03-lightweight-governance-and-guardrails"
+title: "轻量 Specflow 对齐模式、Knowledge 轻路由与 Doctor 护栏增强"
+status: "in-progress"
+created_at: "2026-12-03"
+updated_at: "2026-12-03"
+scope:
+  - "packages/harness/"
+  - "skills/specflow/"
+  - "skills/project-context-bootstrap/"
+  - "starter/minimal/"
+  - "templates/ai-friendly-repository/"
+  - "knowledge/"
+  - "specs/README.md"
+  - "distribution/manifest.yaml"
+  - "specs/2026-12-03-lightweight-governance-and-guardrails/"
+relations:
+  parent: null
+  children: []
+  supersedes: []
+  superseded_by: null
+artifacts:
+  spec: "./spec.md"
+  plan: "./plan.md"
+  tasks: "./tasks.md"
+  research: null
+  validation_report: null
+  archive_receipt: null
+  lifecycle_dir: "./lifecycle"
+freshness:
+  status: "current"
+  last_reviewed_at: "2026-12-03"
+  refresh_triggers:
+    - "Specflow 轻量对齐模式、Change Gate 豁免语义或 Knowledge 轻路由契约变化"
+    - "Doctor 规则预算预警、废弃引用检查或受管副本跟踪检测变化"
+active_context:
+  summary: "第二阶段实现、新增测试与全量治理门禁验证已就绪，等待维护者复核并决定是否归档、提交或进入第三阶段。"
+  next_task_id: null
+authorization:
+  terminal_transition_confirmed: false

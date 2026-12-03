@@ -14,6 +14,8 @@
 
 ## 准入条件
 
+**最高优先级红线（代码可自描述内容禁入）**：写下一条长期知识前先判断——Agent 直接搜索代码、阅读类型/枚举/接口定义或目录结构能否安全得到？能就不写（必要时只指明代码入口），避免双源必然漂移。Knowledge 只保留模块整体定位、历史演进、设计取舍（WHY）、硬约束和修改联动指南。
+
 内容同时满足以下条件才进入 Knowledge：
 
 1. 对后续多个任务仍然有价值；
@@ -60,6 +62,8 @@ node packages/harness/bin/agent-foundation.mjs context resolve --target /path/to
 ```
 
 `knowledge check` 校验 Registry、Code Entry Map、引用、项目内路径、取代关系和权威来源摘要，并检查失效起始路径、路由数组重复、同路径纳入/排除矛盾、规则文件预算和已登记父子规则精确重复。Projection 的 `plan/verify` 只读，`apply` 在排他锁内原子改写 Registry；变更路径命中 Scope 却没有决策、退役知识仍被路由或取代目标无效时阻断。`context resolve` 返回根级/祖先规则、Knowledge 路径与 Active Spec；预算内事项进入全文加载计划，超限事项返回由原文标题和位置构成的 Section Index。命令不生成知识正文，也不替代 Agent 对任务相关性、自然语言冲突与内容正确性的判断。
+
+对于不需要中心化 Registry 和来源摘要追踪的采用项目，也可以直接在 `knowledge/*.md` 顶部使用极简 YAML frontmatter（`owner` + 窄路径 `globs`），由 `knowledge check` 校验格式并由 `context resolve --paths` 直接按路径匹配加载。
 
 ## 公开边界
 
