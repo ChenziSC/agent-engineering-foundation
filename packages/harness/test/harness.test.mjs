@@ -32,7 +32,7 @@ import {
   verifyDistribution,
   verifyKnowledgeProjection,
 } from '../src/harness.mjs';
-import { finalizeArchiveReceipt, stringifyYamlSubset } from '../../../skills/specflow/scripts/archive-receipt.mjs';
+import { finalizeArchiveReceipt, stringifyYamlSubset } from '../src/specflow/archive-receipt.mjs';
 import { sealCheckpoint } from '../../../frameworks/checkpoint/scripts/checkpoint.mjs';
 
 const temporaryRoots = [];

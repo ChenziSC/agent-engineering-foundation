@@ -6,7 +6,7 @@ import {
   computeReceiptPayloadDigest,
   parseYamlSubset,
   stringifyYamlSubset,
-} from '../../../../skills/specflow/scripts/archive-receipt.mjs';
+} from '../../src/specflow/archive-receipt.mjs';
 
 export const SYNTHETIC_SCALE_PROFILES = Object.freeze({
   small: Object.freeze({ historicalSpecs: 10, activeSpecs: 3, knowledge: 5, routes: 10, ruleDepth: 1 }),

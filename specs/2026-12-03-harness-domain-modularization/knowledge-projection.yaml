@@ -1,0 +1,35 @@
+impact: "reviewed"
+decisions:
+  - action: "update"
+    knowledge_id: "deterministic-core-boundary"
+    target_knowledge_id: null
+    reason: "packages/** -> skills/** 反向依赖已清偿，Harness 按领域完成拆分，repository check 新增 dependency-direction 与 skill-script-sync 静态门禁。"
+    evidence_refs:
+      - "packages/harness/src/repository/dependency-direction.mjs"
+      - "packages/harness/src/repository/check.mjs"
+      - "packages/harness/src/specflow/archive-receipt.mjs"
+      - "packages/harness/src/component/validate-registry.mjs"
+      - "packages/harness/README.md"
+      - "knowledge/deterministic-core-boundary.md"
+  - action: "update"
+    knowledge_id: "self-hosted-governance"
+    target_knowledge_id: null
+    reason: "Specflow 确定性归档与生命周期脚本权威所有者迁移至 packages/harness/src/specflow/archive-receipt.mjs，Skill 侧保留经字节一致性校验的自包含分发副本。"
+    evidence_refs:
+      - "packages/harness/src/specflow/archive-receipt.mjs"
+      - "skills/specflow/scripts/archive-receipt.mjs"
+      - "knowledge/self-hosted-governance.md"
+  - action: "still-valid"
+    knowledge_id: "repository-positioning"
+    target_knowledge_id: null
+    reason: "本次仅重组 Harness 内部领域模块并增加静态依赖方向门禁，不改变仓库定位、使用方与对外交付契约。"
+    evidence_refs:
+      - "packages/harness/README.md"
+      - "knowledge/repository-positioning.md"
+  - action: "still-valid"
+    knowledge_id: "public-generalization-policy"
+    target_knowledge_id: null
+    reason: "全部新增和调整代码、文档与合成测试均为公开通用实现，不含私有组织或内部系统信息。"
+    evidence_refs:
+      - "packages/harness/src/"
+      - "knowledge/public-generalization-policy.md"

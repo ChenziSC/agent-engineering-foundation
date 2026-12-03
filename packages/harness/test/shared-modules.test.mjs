@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { copyFile, mkdtemp, mkdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { FoundationError as PublicFoundationError } from '../src/harness.mjs';
 import { FoundationError } from '../src/shared/errors.mjs';
+import { REPO_ROOT } from '../src/shared/constants.mjs';
 import {
   assertNoSymlinkSegments,
   digestFiles,
@@ -17,6 +19,9 @@ import {
   serializeStructuredDocument,
   validateYamlSubset,
 } from '../src/shared/structured-document.mjs';
+import { checkDependencyDirection } from '../src/repository/dependency-direction.mjs';
+import { canonicalJson as canonicalOwnerJson } from '../src/specflow/archive-receipt.mjs';
+import { checkComponentRegistry as componentOwnerCheck } from '../src/component/validate-registry.mjs';
 
 test('Harness 聚合入口复用唯一 FoundationError 实现', () => {
   assert.equal(PublicFoundationError, FoundationError);
@@ -26,10 +31,85 @@ test('Harness 聚合入口复用唯一 FoundationError 实现', () => {
 });
 
 test('共享模块保持向下依赖，不反向导入 Harness 或领域目录', async () => {
-  for (const name of ['errors.mjs', 'filesystem.mjs', 'structured-document.mjs']) {
+  for (const name of ['errors.mjs', 'filesystem.mjs', 'structured-document.mjs', 'constants.mjs', 'project-manifest.mjs']) {
     const source = await readFile(new URL(`../src/shared/${name}`, import.meta.url), 'utf8');
     assert.doesNotMatch(source, /(?:harness\.mjs|adapters\/|frameworks\/|skills\/)/u, name);
   }
+});
+
+test('依赖方向门禁确认本仓无 packages/adapters/frameworks -> skills 反向导入', async () => {
+  const result = await checkDependencyDirection(REPO_ROOT);
+  assert.ok(result.scannedFiles > 0);
+  assert.deepEqual(result.errors, []);
+});
+
+test('依赖方向门禁对静态、多行、动态和 CommonJS 反向导入 skills/ 失败关闭，忽略注释与字面量', async (t) => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'agent-foundation-dep-dir-')));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(path.join(root, 'packages', 'demo', 'src'), { recursive: true });
+  await mkdir(path.join(root, 'adapters', 'demo'), { recursive: true });
+  await mkdir(path.join(root, 'frameworks', 'demo', 'scripts'), { recursive: true });
+  await mkdir(path.join(root, 'skills', 'demo', 'scripts'), { recursive: true });
+
+  const staticBad = `${'import'} { run } from '${'../../../skills/demo/scripts/a.mjs'}';\n`;
+  const multilineBad = `${'import'} {\n  alpha,\n  beta,\n} from '${'../../../skills/demo/scripts/m.mjs'}';\n`;
+  const reexportBad = `${'export'} * from '${'../../../skills/demo/scripts/r.mjs'}';\n`;
+  const sideEffectBad = `${'import'} '${'../../../skills/demo/scripts/s.mjs'}';\n`;
+  const dynamicBad = `export async function load() { return ${'import'}('${'../../skills/demo/scripts/b.mjs'}'); }\n`;
+  const cjsBad = `const x = ${'require'}('${'../../../skills/demo/scripts/c.mjs'}');\n`;
+  const safeOnly = [
+    `// import { ok } from '../../../skills/demo/scripts/ignored.mjs';`,
+    `const value = 1; // import('../../../skills/demo/scripts/inline-ignored.mjs')`,
+    `/* require('skills/demo/scripts/block-ignored.mjs') */`,
+    `const literal = "require('skills/demo/scripts/string-ignored.mjs')";`,
+    `export const ok = value + literal.length;`,
+  ].join('\n');
+
+  await writeFile(path.join(root, 'packages', 'demo', 'src', 'bad-static.mjs'), staticBad);
+  await writeFile(path.join(root, 'packages', 'demo', 'src', 'bad-multiline.mjs'), multilineBad);
+  await writeFile(path.join(root, 'packages', 'demo', 'src', 'bad-reexport.mjs'), reexportBad);
+  await writeFile(path.join(root, 'packages', 'demo', 'src', 'bad-side-effect.mjs'), sideEffectBad);
+  await writeFile(path.join(root, 'adapters', 'demo', 'bad-dynamic.mjs'), dynamicBad);
+  await writeFile(path.join(root, 'frameworks', 'demo', 'scripts', 'bad-cjs.cjs'), cjsBad);
+  await writeFile(path.join(root, 'packages', 'demo', 'src', 'safe-only.mjs'), safeOnly);
+
+  const result = await checkDependencyDirection(root);
+  assert.equal(result.scannedFiles, 7);
+  assert.equal(result.errors.length, 6);
+  assert.deepEqual(
+    result.errors.map((item) => ({ code: item.code, path: item.path })),
+    [
+      { code: 'forbidden-reverse-dependency', path: 'packages/demo/src/bad-multiline.mjs' },
+      { code: 'forbidden-reverse-dependency', path: 'packages/demo/src/bad-reexport.mjs' },
+      { code: 'forbidden-reverse-dependency', path: 'packages/demo/src/bad-side-effect.mjs' },
+      { code: 'forbidden-reverse-dependency', path: 'packages/demo/src/bad-static.mjs' },
+      { code: 'forbidden-reverse-dependency', path: 'adapters/demo/bad-dynamic.mjs' },
+      { code: 'forbidden-reverse-dependency', path: 'frameworks/demo/scripts/bad-cjs.cjs' },
+    ],
+  );
+});
+
+test('Skill 脚本保持自包含离线可执行或薄入口一致透传', async (t) => {
+  const specflowWrapperUrl = new URL('../../../skills/specflow/scripts/archive-receipt.mjs', import.meta.url);
+  const componentWrapperUrl = new URL('../../../skills/project-component-governance/scripts/validate-registry.mjs', import.meta.url);
+  const [canonicalSpecflow, skillSpecflow] = await Promise.all([
+    readFile(new URL('../src/specflow/archive-receipt.mjs', import.meta.url), 'utf8'),
+    readFile(specflowWrapperUrl, 'utf8'),
+  ]);
+  assert.equal(skillSpecflow, canonicalSpecflow);
+
+  const isolatedConsumer = await realpath(await mkdtemp(path.join(os.tmpdir(), 'agent-foundation-consumer-script-')));
+  t.after(() => rm(isolatedConsumer, { recursive: true, force: true }));
+  const copiedScript = path.join(isolatedConsumer, 'archive-receipt.mjs');
+  await copyFile(specflowWrapperUrl, copiedScript);
+  const cliResult = spawnSync(process.execPath, [copiedScript], { encoding: 'utf8' });
+  assert.equal(cliResult.status, 2);
+  assert.equal(JSON.parse(cliResult.stdout).error.code, 'invalid-arguments');
+
+  const specflowWrapper = await import(specflowWrapperUrl.href);
+  const componentWrapper = await import(componentWrapperUrl.href);
+  assert.equal(specflowWrapper.canonicalJson({ b: 1, a: 2 }), canonicalOwnerJson({ b: 1, a: 2 }));
+  assert.equal(componentWrapper.checkComponentRegistry, componentOwnerCheck);
 });
 
 test('共享文件模块保持路径边界、Symlink 阻断和稳定摘要', async (t) => {

@@ -31,7 +31,7 @@ import {
 } from '../src/harness.mjs';
 import { checkEvidenceBundleFile } from '../../../frameworks/evidence/scripts/evidence-bundle.mjs';
 import { buildEvalRun, compareEvalRuns } from '../../../frameworks/skill-eval/scripts/eval-runner.mjs';
-import { checkComponentRegistry } from '../../../skills/project-component-governance/scripts/validate-registry.mjs';
+import { checkComponentRegistry } from '../src/component/validate-registry.mjs';
 import { deriveResumePlan, validateCheckpoint } from '../../../frameworks/checkpoint/scripts/checkpoint.mjs';
 import { evaluateChangeValidation } from '../../../frameworks/change-validation/scripts/change-validation.mjs';
 import { validateDesignContract } from '../../../frameworks/design-to-code/scripts/design-contract.mjs';

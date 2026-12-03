@@ -16,7 +16,7 @@ skills:
     source: skills/project-component-governance
     version:
       type: content-hash
-      value: sha256:dfb6ea03dc01d0ccef93e31080238a1c62cec433c4a8b8b54785aaaa2da890c9
+      value: sha256:3ab8f607df96baffe4036b43971caaf561b9801415b52f7ca49352dc569cb44c
     distributable: true
     required_files:
       - SKILL.md
