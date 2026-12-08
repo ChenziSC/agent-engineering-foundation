@@ -5,7 +5,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import {
-  applyDistribution,
   checkChangeGate,
   checkKnowledgeGovernance,
   checkSpecflowAlignment,
@@ -307,8 +306,9 @@ test('Doctor 检查规则体量 85% 预警、废弃引用扫描与 .gitignore �
   const paddedAgents = `# 项目规则\n\n请勿参考 .legacy-rules/ 旧目录。\n\n${'a'.repeat(850)}\n`;
   await writeFile(path.join(root, 'AGENTS.md'), paddedAgents);
 
-  // 安装受管 core Skill，并同时写入 .gitignore + 强制 git add -f 模拟误跟踪
-  await applyDistribution({ target: root, profile: 'core' });
+  // 在外部项目 .agents/skills/ 放置本地 Skill 副本，同时写入 .gitignore + 强制 git add -f 模拟误跟踪
+  await mkdir(path.join(root, '.agents', 'skills', 'specflow'), { recursive: true });
+  await writeFile(path.join(root, '.agents', 'skills', 'specflow', 'SKILL.md'), '---\nname: specflow\ndescription: demo\n---\n');
   await writeFile(path.join(root, '.gitignore'), '.agents/skills/\n');
   git(root, ['add', '-f', '.agents/skills/specflow/SKILL.md']);
 
@@ -318,5 +318,5 @@ test('Doctor 检查规则体量 85% 预警、废弃引用扫描与 .gitignore �
   const warningCodes = new Set(report.warnings.map((w) => w.code));
   assert.ok(warningCodes.has('rule-file-approaching-budget'));
   assert.ok(warningCodes.has('stale-governance-reference'));
-  assert.ok(warningCodes.has('tracked-managed-skill-copy'));
+  assert.ok(warningCodes.has('tracked-ignored-skill-copy'));
 });

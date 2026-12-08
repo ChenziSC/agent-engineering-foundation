@@ -89,27 +89,40 @@ test('依赖方向门禁对静态、多行、动态和 CommonJS 反向导入 ski
   );
 });
 
-test('Skill 脚本保持自包含离线可执行或薄入口一致透传', async (t) => {
-  const specflowWrapperUrl = new URL('../../../skills/specflow/scripts/archive-receipt.mjs', import.meta.url);
-  const componentWrapperUrl = new URL('../../../skills/project-component-governance/scripts/validate-registry.mjs', import.meta.url);
-  const [canonicalSpecflow, skillSpecflow] = await Promise.all([
-    readFile(new URL('../src/specflow/archive-receipt.mjs', import.meta.url), 'utf8'),
-    readFile(specflowWrapperUrl, 'utf8'),
-  ]);
-  assert.equal(skillSpecflow, canonicalSpecflow);
-
+test('Skill 脚本均与权威实现字节一致且可单文件拷贝到仓外独立运行', async (t) => {
+  const pairs = [
+    ['../../../skills/specflow/scripts/archive-receipt.mjs', '../src/specflow/archive-receipt.mjs', 'archive-receipt.mjs'],
+    ['../../../skills/specflow/scripts/alignment-check.mjs', '../src/specflow/alignment.mjs', 'alignment-check.mjs'],
+    [
+      '../../../skills/project-component-governance/scripts/validate-registry.mjs',
+      '../src/component/validate-registry.mjs',
+      'validate-registry.mjs',
+    ],
+  ];
   const isolatedConsumer = await realpath(await mkdtemp(path.join(os.tmpdir(), 'agent-foundation-consumer-script-')));
   t.after(() => rm(isolatedConsumer, { recursive: true, force: true }));
-  const copiedScript = path.join(isolatedConsumer, 'archive-receipt.mjs');
-  await copyFile(specflowWrapperUrl, copiedScript);
-  const cliResult = spawnSync(process.execPath, [copiedScript], { encoding: 'utf8' });
-  assert.equal(cliResult.status, 2);
-  assert.equal(JSON.parse(cliResult.stdout).error.code, 'invalid-arguments');
 
-  const specflowWrapper = await import(specflowWrapperUrl.href);
-  const componentWrapper = await import(componentWrapperUrl.href);
-  assert.equal(specflowWrapper.canonicalJson({ b: 1, a: 2 }), canonicalOwnerJson({ b: 1, a: 2 }));
-  assert.equal(componentWrapper.checkComponentRegistry, componentOwnerCheck);
+  for (const [skillRel, canonicalRel, fileName] of pairs) {
+    const skillUrl = new URL(skillRel, import.meta.url);
+    const canonicalUrl = new URL(canonicalRel, import.meta.url);
+    const [skillContent, canonicalContent] = await Promise.all([
+      readFile(skillUrl, 'utf8'),
+      readFile(canonicalUrl, 'utf8'),
+    ]);
+    assert.equal(skillContent, canonicalContent, `${fileName} 必须与权威实现字节一致`);
+    const copied = path.join(isolatedConsumer, fileName);
+    await copyFile(skillUrl, copied);
+    const cliHelp = spawnSync(process.execPath, [copied, '--help'], { encoding: 'utf8' });
+    assert.ok(cliHelp.status === 0 || cliHelp.status === 2, `${fileName} 独立运行失败: ${cliHelp.stderr}`);
+  }
+
+  const specflowCopy = await import(new URL('../../../skills/specflow/scripts/archive-receipt.mjs', import.meta.url).href);
+  const componentCopy = await import(
+    new URL('../../../skills/project-component-governance/scripts/validate-registry.mjs', import.meta.url).href
+  );
+  assert.equal(specflowCopy.canonicalJson({ b: 1, a: 2 }), canonicalOwnerJson({ b: 1, a: 2 }));
+  assert.equal(typeof componentCopy.checkComponentRegistry, 'function');
+  assert.equal(typeof componentOwnerCheck, 'function');
 });
 
 test('共享文件模块保持路径边界、Symlink 阻断和稳定摘要', async (t) => {

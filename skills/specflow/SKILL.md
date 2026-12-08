@@ -3,9 +3,6 @@ name: specflow
 description: 将 PRD、Figma 设计稿、Issue、评审纪要或自然语言需求转化为可审计、可验证、可跨会话恢复的研发事项，并按需要生成 Spec、Plan、Tasks 和验证证据。用于需要分析或实现产品需求、规划跨阶段研发事项、继续既有 Spec、核对实现与验收条件，或在明确授权后收口交付时；不用于无需长期产物的一次性小改、单纯记录 Agent 执行断点，或未经授权提交、推送、创建 PR/MR 和变更外部工作项。
 ---
 
-<!-- foundation-managed-auto-update:v1 -->
-执行领域步骤前，若项目根存在 `.agent-foundation/update-guard.mjs`，先运行 `node .agent-foundation/update-guard.mjs --target <项目根>`；返回 `updated` 时重读本文件，`degraded` 时报告原因码并继续使用当前版本。生产者 Source Link 不安装该 Guard。
-
 # Spec 驱动研发流程
 
 ## 目标
@@ -23,13 +20,15 @@ description: 将 PRD、Figma 设计稿、Issue、评审纪要或自然语言需�
 
 `meta.yaml` 始终保留完整 Artifact Map：`spec` 必须指向安全的本地路径；未创建的 `plan`、`tasks`、`research`、`validation_report` 写 `null`。这不是复杂度评分，不新增事项类型或生命周期状态；发现上述条件时直接补建对应产物。
 
-`meta.yaml` 使用 [meta.schema.json](assets/meta.schema.json) 的完整契约。采用本仓 Harness 时，使用以下只读命令校验所有事项的 Meta、产物路径、终态链和本地关系互反性：
+`meta.yaml` 使用 [meta.schema.json](assets/meta.schema.json) 的完整契约；归档封存与终态链校验可直接使用本 Skill 自带的零依赖脚本 [archive-receipt.mjs](scripts/archive-receipt.mjs)。
+
+对于不需要维护独立 `meta.yaml`、Receipt 和 `lifecycle/` 审计链的高频常规迭代项目，优先选用[轻量对齐模式](references/lightweight-alignment.md)：以最多三份流程 Markdown（[spec-light.md](assets/spec-light.md) + 按需 `plan.md`/`tasks.md`）和 `alignment: pending|complete` frontmatter 管理对齐，并可直接使用或拷入本 Skill 自带的零依赖单文件脚本 [alignment-check.mjs](scripts/alignment-check.mjs) 在本地或项目 CI 中做确定性校验：
 
 ```bash
-agent-foundation specflow check --target <project-root>
+node <skill-dir>/scripts/alignment-check.mjs --target <project-root> --base <base-ref>
 ```
 
-对于不需要维护独立 `meta.yaml`、Receipt 和 `lifecycle/` 审计链的高频常规迭代项目，可选用[轻量对齐模式](references/lightweight-alignment.md)：以最多三份流程 Markdown（[spec-light.md](assets/spec-light.md) + 按需 `plan.md`/`tasks.md`）和 `alignment: pending|complete` frontmatter 管理对齐，并通过 `agent-foundation specflow alignment check --target <project-root> --base <base-ref>` 做确定性校验。两种模式由项目显式选择，不混用于同一事项。
+两种模式由项目按风险显式选择，不混用于同一事项，且均不要求目标仓库长期依赖外部 CLI。
 ## 开始条件
 
 至少需要：

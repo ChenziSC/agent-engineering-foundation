@@ -29,8 +29,6 @@ jobs:
         run: npm run check
       - name: 检查本仓正式采用结构和受管 Skill
         run: node packages/harness/bin/agent-foundation.mjs doctor --target .
-      - name: 验证本仓运行时 Skill 分发
-        run: node packages/harness/bin/agent-foundation.mjs distribution verify --target .
       - name: 检查本仓长期知识
         run: node packages/harness/bin/agent-foundation.mjs knowledge check --target .
       - name: 检查本仓 Specflow

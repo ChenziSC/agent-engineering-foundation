@@ -21,30 +21,23 @@
 
 ## 使用顺序
 
-1. 存量项目先从本仓执行只读 `init plan`，识别模板文件的新增、复用和冲突；新项目可以直接采用 Starter。
-2. 对存量项目调用 `project-context-bootstrap`，生成根规则、稳定契约、Knowledge 和代码入口的项目特有候选。
-3. 维护者审核事实、推断和未确认项；获得独立写入授权后，再执行 `init` 或人工合并冲突内容。
-4. 填写根规则，只保留全仓不变量和最短仓库地图；只在规则密集且稳定的模块增加模块规则。
-5. 把经批准且长期有效的架构、契约和历史原因写成知识条目；普通任务的调研视图由 Agent Host 按需生成并留在当前 Spec，不调用 Bootstrap。
-6. 用 Registry 记录知识范围、新鲜度和刷新条件，用代码入口映射帮助 Agent 按任务类型定位文件。
-7. 当前需求、计划和任务通过 Specflow 等交付产物维护，不复制进长期知识。
-8. 有长期知识变化时先完成人工或 Agent 语义复核，再通过 Projection Plan/Apply/Verify 维护 Registry 状态和来源证据。
-9. 完成 Harness 化后，日常任务与新会话使用 `context resolve`；使用 Doctor 检查规则预算、失效入口、路由结构矛盾和精确继承重复。
-10. 发布或大规模调整前使用人工检查清单复核自然语言语义冲突。
-11. 需要持续门禁时，显式复制持续治理模板，并把 `REPLACE_WITH_EXACT_PACKAGE_SPEC` 替换为已批准的精确 CLI 包版本、不可变 tarball URL 或 Commit SHA；使用 Release Asset 时还必须复核随版本发布的 `release-manifest.json` SHA-256，不能只信任可替换 URL。当前仓不会自动写入 Workflow，也不会替采用方选择发布渠道。
-12. 需要交付门禁时，再显式复制对应平台的 Delivery 模板；由采用方工作流传入目标和最终候选的不可变 Commit SHA、Spec ID 或既有受控豁免（二选一），以及平台特定的 Required Checks。Change Gate 从 Git Remote 与已注册 Adapter 自动选择平台，模板不写死 Provider/Repository；当前 GitHub 模板用 `checks: read` 与 `actions: read` 复核同一 SHA 的 `github-actions/check-name@workflow-path` Evidence，Workflow Path 只绑定 Check 来源，门禁结论仍只取显式 Check，不从分支名、聊天或当前成功项猜测交付关联和门禁策略。
+1. 让 Coding Agent 按根目录 [`Install.md`](../../Install.md) 与 [`project-context-bootstrap`](../../skills/project-context-bootstrap/SKILL.md) 对目标项目做只读诊断，确定改造档位（L1 轻量 / L2 标准 / L3 严格）。
+2. 维护者审核项目特有候选（规则、稳定契约、Knowledge、代码入口）与待拷入清单；获得授权后再写入或人工合并，不覆盖未知内容。
+3. 填写根规则 `AGENTS.md`，只保留全仓不变量、真实可用命令和最短仓库地图；只在规则密集且稳定的模块增加模块规则。
+4. 把经批准且长期有效的架构、契约和历史原因写成 `knowledge/*.md`（中小项目优先用条目顶部 `globs` frontmatter 去中心化路由，无需强求中心化 `registry`）；普通任务的调研视图留在当前 Spec，不写进长期知识。
+5. 当前需求、计划和任务通过 `specs/` 管理（高频常规项目优先轻量对齐模式，强审计项目按需采用完整生命周期模式）。
+6. 需要 CI 确定性检查时，按需将所需零依赖单文件脚本（如 `skills/specflow/scripts/alignment-check.mjs`、`skills/project-component-governance/scripts/validate-registry.mjs` 或 `frameworks/*/scripts/*.mjs`）复制到目标项目 `scripts/`，再参考 [可选的 GitHub Actions 持续治理模板](ci/github-actions.yml) 接入项目自身 CI；改造完成后目标仓库彻底脱离本仓运行。
+7. 发布或大规模调整前使用人工检查清单复核自然语言语义冲突。
 
-## 三级采用路径
+## 三档改造路径
 
-| 阶段 | 目的 | 主要命令 | 写入边界 |
+| 档位 | 适用项目 | 落盘产物 | 外部依赖 |
 | --- | --- | --- | --- |
-| Bootstrap | 首次建立项目规则、Knowledge、Specflow 和推荐运行时 Skill | `init plan`、`skill recommend`、显式选择后的 `distribution plan`、经授权的 `init`/`distribution apply`、`doctor`、`context resolve` | Agent 先询问 `core`/`full`/`core + 可选项`；首次 Apply 必须显式 Profile，且与选择确认分开授权 |
-| Continuous | 日常任务或普通 CI 持续发现结构、摘要和路由漂移 | `doctor`、`knowledge check`、`specflow check`、`distribution verify`、`git diff --exit-code` | 全部只读 |
-| Delivery | 对不可变 Git 候选复核 Spec Scope、Receipt、Projection、最终差异与平台外部检查 | Continuous 全部命令，加 `change gate check --phase delivery`；Remote 自动选择已注册 Provider | 全部只读，不猜测 Required Checks，也不推断终态授权、Branch Protection 或外部发布成功 |
+| L1 轻量档 | 个人项目、小仓库、高频迭代 | 精简 `AGENTS.md` + 轻量 `specs/`（`spec-light.md`）+ 1～2 个按需 Skill | 零外部依赖、零脚本依赖 |
+| L2 标准档 | 多人协作、中大型业务仓库 | 根与高频模块 `AGENTS.md` + `globs` 路由 `knowledge/*.md` + 轻量 `specs/` + 按需 Skill + 拷入目标仓 `scripts/` 的零依赖单文件脚本与 CI | 零外部依赖（脚本归目标仓自持） |
+| L3 严格治理档 | 高风险平台、强审计仓库 | 完整 `meta.yaml` + `archive-receipt.mjs` 归档链 + 中心化 Knowledge Registry + 按需裁剪自持的门禁脚本与 Delivery CI 模板 | 零外部依赖（全部归目标仓自持） |
 
-两个 CI 模板不运行 Distribution Apply，不创建 Hook，也不执行 Commit、Push、归档、发布或外部平台写入。持续治理模板只在 Pull Request 和默认分支 Push 上运行，避免同一功能分支 SHA 同时产生两个同名 Required Check；采用方默认分支不是 `main` 时必须显式替换。Delivery 失败后仍以 `always()` 执行工作区只读复核。Delivery 模板的本地候选、Receipt 校验与平台路由保持 Provider-neutral；当前 GitHub Actions Adapter 只读取 Checks/Workflow Runs。采用方负责从自身事件安全解析不可变最终 SHA、Spec ID 或豁免以及受信策略；在 Pull Request 场景必须明确选择 Head SHA 或 Merge SHA。新增其他平台时应提供对应薄 Adapter 和模板，不在 Core 增加平台判断。CLI 包尚未进入采用方批准的发布渠道时，不应删除精确版本占位保护。
-
-`required_check` 应指向 Delivery Job 之前已经完成的上游 Workflow/Job，不能选择正在执行的 Delivery Job 自身，否则它会按“尚未完成”失败关闭。
+两个 CI 模板均为只读门禁样例，不执行 Commit、Push、归档、发布或外部平台写入；接入前请先按目标项目默认分支名称和实际自持脚本路径做本地化调整。
 
 ## 分层原则
 

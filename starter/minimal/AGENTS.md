@@ -5,9 +5,9 @@
 ## 工作入口
 
 1. 先读取本文件；
-2. 当前会话首次处理本仓请求时，Harness 可用则运行 `context resolve` 生成最小加载计划；标记为 `sectioned` 的事项按返回的 Section Index 读取相关章节，不直接加载全部正文；否则从 `specs/*/meta.yaml` 人工选择相关 Active 事项。同一会话、分支和任务范围内复用结果；切换分支、Active 事项集合变化、任务目标或相关路径明显变化、用户明确要求刷新时重新解析；
-3. 根据加载计划加载相关长期知识；需要人工浏览知识全貌时先看 `knowledge/README.md`，确定性条目状态与路由仍以 `knowledge/registry.json`、`knowledge/code-entry-map.json` 和 Resolver 为准；
-4. 范围或完成条件变化更新 Spec；只有命中已安装 `specflow` Skill 的创建条件时才补建 Plan、Tasks 或 Validation Report，未创建项在 Meta 中保持 `null`；已有条件产物只在其职责发生变化时更新；
+2. 当前会话首次处理本仓请求时，先扫描 `specs/` 识别与当前任务相关的 Active 事项（轻量模式查看 `alignment: pending` 的 `spec.md`，完整模式查看 `specs/*/meta.yaml`；若项目自建了 Context 脚本则运行对应脚本）；同一会话、分支和任务范围内复用结果，仅在切换分支、Active 事项变化或任务路径明显变化时重新扫描；
+3. 按当前改动路径加载相关 `knowledge/*.md`（优先按条目顶部 `globs` frontmatter 匹配；如项目维护了 `knowledge/registry.json` 与 `knowledge/code-entry-map.json`，以索引为准）；需要人工浏览知识全貌时先看 `knowledge/README.md`；
+4. 范围或完成条件变化更新 Spec；只有命中 `specflow` 规则的创建条件时才补建 `plan.md`、`tasks.md` 或 `validation-report.md`；
 5. 只有用户明确要求终态时才归档；提交、推送和外部写入分别需要明确授权。
 
 ## 内容边界

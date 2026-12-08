@@ -29,8 +29,8 @@ entries:
     exclude_by_default: []
   - task_type: "接入存量项目或重建长期上下文候选"
     start_paths:
+      - "Install.md"
       - "agent-foundation.json"
-      - ".agent-foundation/"
       - ".agents/"
       - "frameworks/context-contract/"
       - "skills/project-context-bootstrap/"

@@ -5,8 +5,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   FoundationError,
-  applyDistribution,
-  applyUpgrade,
   applyKnowledgeProjection,
   checkChangeGate,
   checkRepository,
@@ -17,17 +15,10 @@ import {
   discoverSkills,
   doctorProject,
   initProject,
-  installSkill,
   inspectSourceControlSnapshot,
   planKnowledgeProjection,
-  planDistribution,
-  planUpgrade,
   planProjectInit,
-  planSkill,
-  recommendSkills,
   resolveProjectContext,
-  updateSkill,
-  verifyDistribution,
   verifyKnowledgeProjection,
 } from '../src/harness.mjs';
 import { checkEvidenceBundleFile } from '../../../frameworks/evidence/scripts/evidence-bundle.mjs';
@@ -43,7 +34,7 @@ import { summarizeWebEvidence } from '../../../frameworks/web-evidence/scripts/w
 import { evaluatePrefetchCandidate } from '../../../frameworks/web-prefetch/scripts/prefetch-candidate.mjs';
 
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const USAGE = '用法：init [plan] | doctor | specflow check | specflow alignment check [--base <ref>] [--source <ref>] [--no-final-commit] | knowledge check | knowledge projection plan|apply|verify --projection <file> --spec-id <id> --reviewed-at <YYYY-MM-DD> [--paths <path,...>] | context resolve [--task-type <type>] [--paths <path,...>] | source-control inspect --base <ref> [--source <ref>] [--include <path,...>] [--exclude <path,...>] | change gate check --base <ref> (--spec-id <id> [--spec-id <id>...] | --exemption <code>) [--phase work|delivery] [--source <ref>] [--include <path,...>] [--exclude <path,...>] [--required-check <provider-selector>] [--delivery-remote <remote> | --delivery-provider <provider> --repository <repository>] | repository check [--deny-file <file>] [--git-scope none|staged|reachable|all] | distribution plan|apply|verify [--manifest <file>] [--profile <name>] [--include-skill <name>...] [--target <dir>] | upgrade plan|apply [--manifest <file>] [--profile <name>] [--include-skill <name>...] [--target <dir>] | evidence check --file <bundle.json> | checkpoint check|resume --file <checkpoint.json> [--input-digest <sha256>] | change-validation check --file <matrix.json> | web-evidence summarize --file <evidence.json> | prefetch check --file <candidate.json> | design check --file <contract.json> | tracking check --file <catalog.json> | component check [--target <project>] [--config <file>] | eval run --skill <name> [--target <repo>] [--replay <file>] | eval compare --baseline <report.json> --candidate <report.json> | eval triage --file <feedback.json> | eval source-isolation init|check [--target <repo>] [--policy <file>] | skill list|recommend | skill check|plan|install|update --name <skill> [--target <dir>] [--host <adapter-id>]';
+const USAGE = '用法：init [plan] | doctor | specflow check | specflow alignment check [--base <ref>] [--source <ref>] [--no-final-commit] | knowledge check | knowledge projection plan|apply|verify --projection <file> --spec-id <id> --reviewed-at <YYYY-MM-DD> [--paths <path,...>] | context resolve [--task-type <type>] [--paths <path,...>] | source-control inspect --base <ref> [--source <ref>] [--include <path,...>] [--exclude <path,...>] | change gate check --base <ref> (--spec-id <id> [--spec-id <id>...] | --exemption <code>) [--phase work|delivery] [--source <ref>] [--include <path,...>] [--exclude <path,...>] [--required-check <provider-selector>] [--delivery-remote <remote> | --delivery-provider <provider> --repository <repository>] | repository check [--deny-file <file>] [--git-scope none|staged|reachable|all] | evidence check --file <bundle.json> | checkpoint check|resume --file <checkpoint.json> [--input-digest <sha256>] | change-validation check --file <matrix.json> | web-evidence summarize --file <evidence.json> | prefetch check --file <candidate.json> | design check --file <contract.json> | tracking check --file <catalog.json> | component check [--target <project>] [--config <file>] | eval run --skill <name> [--target <repo>] [--replay <file>] | eval compare --baseline <report.json> --candidate <report.json> | eval triage --file <feedback.json> | eval source-isolation init|check [--target <repo>] [--policy <file>] | skill list | skill check --name <skill>';
 
 async function readCliVersion() {
   const packageJson = JSON.parse(await readFile(path.join(PACKAGE_ROOT, 'package.json'), 'utf8'));
@@ -66,7 +57,7 @@ function parseArgs(argv) {
     const next = argv[index + 1];
     const parsedValue = !next || next.startsWith('--') ? true : next;
     if (
-      ['spec-id', 'required-check', 'include-skill', 'allowed-artifact', 'artifact', 'inspected-ref'].includes(key) &&
+      ['spec-id', 'required-check', 'allowed-artifact', 'artifact', 'inspected-ref'].includes(key) &&
       Object.hasOwn(options, key)
     ) {
       options[key] = Array.isArray(options[key]) ? [...options[key], parsedValue] : [options[key], parsedValue];
@@ -100,7 +91,6 @@ async function run() {
   const { positional, options } = parseArgs(argv);
   const [command, subcommand, operation] = positional;
   const target = options.target && options.target !== true ? options.target : process.cwd();
-  const host = options.host && options.host !== true ? options.host : undefined;
   const commaList = (key) =>
     options[key] && options[key] !== true
       ? options[key].split(',').map((value) => value.trim()).filter(Boolean)
@@ -187,29 +177,6 @@ async function run() {
     const gitScope = options['git-scope'] && options['git-scope'] !== true ? options['git-scope'] : 'none';
     return checkRepository({ repoRoot: target, denyTerms, gitScope });
   }
-  if (command === 'distribution' && ['plan', 'apply', 'verify'].includes(subcommand)) {
-    const distributionOptions = {
-      target,
-      manifestPath:
-        options.manifest && options.manifest !== true ? options.manifest : 'distribution/manifest.yaml',
-      profile: options.profile && options.profile !== true ? options.profile : undefined,
-      includeSkills: repeatedList('include-skill'),
-    };
-    if (subcommand === 'plan') return planDistribution(distributionOptions);
-    if (subcommand === 'apply') return applyDistribution(distributionOptions);
-    return verifyDistribution(distributionOptions);
-  }
-  if (command === 'upgrade' && ['plan', 'apply'].includes(subcommand)) {
-    const upgradeOptions = {
-      target,
-      manifestPath:
-        options.manifest && options.manifest !== true ? options.manifest : 'distribution/manifest.yaml',
-      profile: options.profile && options.profile !== true ? options.profile : undefined,
-      includeSkills: repeatedList('include-skill'),
-    };
-    if (subcommand === 'plan') return planUpgrade(upgradeOptions);
-    return applyUpgrade(upgradeOptions);
-  }
   if (command === 'evidence' && subcommand === 'check') {
     return checkEvidenceBundleFile(required(options, 'file'));
   }
@@ -259,18 +226,7 @@ async function run() {
     });
   }
   if (command === 'skill' && subcommand === 'list') return { ok: true, skills: await discoverSkills() };
-  if (command === 'skill' && subcommand === 'recommend') return recommendSkills();
   if (command === 'skill' && subcommand === 'check') return checkSkill(required(options, 'name'));
-  if (command === 'skill' && subcommand === 'plan') {
-    const operation = options.operation && options.operation !== true ? options.operation : 'install';
-    return planSkill({ target, name: required(options, 'name'), host, operation });
-  }
-  if (command === 'skill' && subcommand === 'install') {
-    return installSkill({ target, name: required(options, 'name'), host });
-  }
-  if (command === 'skill' && subcommand === 'update') {
-    return updateSkill({ target, name: required(options, 'name'), host });
-  }
 
   throw new FoundationError(
     'invalid-arguments',

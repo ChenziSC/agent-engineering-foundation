@@ -24,14 +24,6 @@ export function runCommand(command, args, options = {}) {
   return result;
 }
 
-export function runPackedCli(cliPath, args, cwd) {
-  const result = spawnSync(cliPath, args, { cwd, encoding: 'utf8' });
-  return {
-    ...result,
-    json: result.stdout ? JSON.parse(result.stdout) : null,
-  };
-}
-
 export async function makeTemporaryRoot() {
   const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'agent-foundation-test-')));
   temporaryRoots.push(root);
@@ -64,7 +56,6 @@ export async function makeCheckableRepository(root) {
     'starter',
     'packages',
     'adapters',
-    'distribution',
     path.join('skills', 'demo-skill', 'evals', 'cases'),
   ]) {
     await mkdir(path.join(root, directory), { recursive: true });

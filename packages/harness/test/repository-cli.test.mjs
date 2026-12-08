@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-  lstat,
+  copyFile,
   mkdir,
   readFile,
   rm,
@@ -17,7 +17,6 @@ import {
   runCli,
   runCommand,
   runGit,
-  runPackedCli,
 } from './helpers/harness-test-helpers.mjs';
 
 test('CLI 暴露初始化、Doctor、Skill 列表和参数错误退出码', async () => {
@@ -27,6 +26,7 @@ test('CLI 暴露初始化、Doctor、Skill 列表和参数错误退出码', asyn
   const packageVersion = JSON.parse(await readFile(path.resolve('package.json'), 'utf8')).version;
   const help = runCommand(process.execPath, [CLI, '--help']);
   assert.match(help.stdout, /^用法：init/u);
+  assert.doesNotMatch(help.stdout, /\b(?:distribution|upgrade)\b/u);
   const version = runCommand(process.execPath, [CLI, '--version']);
   assert.equal(version.stdout.trim(), `agent-foundation ${packageVersion}`);
 
@@ -54,72 +54,15 @@ test('CLI 暴露初始化、Doctor、Skill 列表和参数错误退出码', asyn
   assert.equal(listed.status, 0, listed.stderr);
   assert.ok(listed.json.skills.some((skill) => skill.name === 'specflow'));
 
-  const recommended = runCli(['skill', 'recommend']);
-  assert.equal(recommended.status, 0, recommended.stderr);
-  assert.equal(recommended.json.defaultProfile, 'core');
-
-  const fullPlan = runCli(['distribution', 'plan', '--profile', 'full', '--target', target]);
-  assert.equal(fullPlan.status, 0, fullPlan.stderr);
-  assert.equal(fullPlan.json.profile, 'full');
-  assert.equal(fullPlan.json.profileSource, 'explicit');
-
-  const unknownProfile = runCli(['distribution', 'plan', '--profile', 'missing', '--target', target]);
-  assert.equal(unknownProfile.status, 1);
-  assert.equal(unknownProfile.json.error.code, 'unknown-distribution-profile');
-
-  const firstApplyWithoutSelection = runCli(['distribution', 'apply', '--target', target]);
-  assert.equal(firstApplyWithoutSelection.status, 1);
-  assert.equal(firstApplyWithoutSelection.json.error.code, 'skill-selection-required');
-
-  const combinedPlan = runCli([
-    'distribution',
-    'plan',
-    '--profile',
-    'core',
-    '--include-skill',
-    'safe-change',
-    '--include-skill',
-    'design-to-code',
-    '--target',
-    target,
-  ]);
-  assert.equal(combinedPlan.status, 0, combinedPlan.stderr);
-  assert.deepEqual(combinedPlan.json.includedSkills, ['design-to-code', 'safe-change']);
+  const checkedSkill = runCli(['skill', 'check', '--name', 'specflow']);
+  assert.equal(checkedSkill.status, 0, checkedSkill.stderr);
+  assert.equal(checkedSkill.json.name, 'specflow');
 
   const repository = runCli(['repository', 'check']);
   assert.equal(repository.status, 0, repository.stderr);
   assert.equal(repository.json.status, 'pass');
 
-  const upgradeBeforeInstall = runCli(['upgrade', 'plan', '--target', target]);
-  assert.equal(upgradeBeforeInstall.status, 1);
-  assert.ok(upgradeBeforeInstall.json.conflicts.some(({ type }) => type === 'foundation-not-installed'));
-
-  const distributed = runCli([
-    'distribution',
-    'apply',
-    '--profile',
-    'core',
-    '--include-skill',
-    'safe-change',
-    '--include-skill',
-    'design-to-code',
-    '--target',
-    target,
-  ]);
-  assert.equal(distributed.status, 0, distributed.stderr);
-  assert.deepEqual(distributed.json.includedSkills, ['design-to-code', 'safe-change']);
-  const statePath = path.join(target, '.agent-foundation', 'installed-skills.json');
-  const oldState = JSON.parse(await readFile(statePath, 'utf8'));
-  oldState.foundationVersion = '0.0.1';
-  await writeFile(statePath, `${JSON.stringify(oldState, null, 2)}\n`);
-  const upgradePlan = runCli(['upgrade', 'plan', '--target', target]);
-  assert.equal(upgradePlan.status, 0, upgradePlan.stderr);
-  assert.equal(upgradePlan.json.action, 'upgrade');
-  const upgradeApply = runCli(['upgrade', 'apply', '--target', target]);
-  assert.equal(upgradeApply.status, 0, upgradeApply.stderr);
-  assert.equal(upgradeApply.json.status, 'upgraded');
-
-  const invalid = runCli(['skill', 'install', '--target', target]);
+  const invalid = runCli(['distribution', 'plan', '--target', target]);
   assert.equal(invalid.status, 2);
   assert.equal(invalid.json.error.code, 'invalid-arguments');
 
@@ -128,129 +71,49 @@ test('CLI 暴露初始化、Doctor、Skill 列表和参数错误退出码', asyn
   assert.equal(missingDenyFile.json.error.code, 'invalid-arguments');
 });
 
-test('npm pack 产物可在源码仓外独立完成治理命令闭环', async () => {
+test('外部项目拷入零依赖单文件脚本后可在源码仓外独立执行校验', async () => {
   const root = await makeTemporaryRoot();
-  const packRoot = path.join(root, 'pack');
-  const toolRoot = path.join(root, 'tool');
-  const target = path.join(root, 'adopted-project');
-  const unrelatedCwd = path.join(root, 'unrelated-working-directory');
-  await mkdir(packRoot);
-  await mkdir(toolRoot);
-  await mkdir(unrelatedCwd);
-  await writeFile(path.join(toolRoot, 'package.json'), '{"private":true}\n');
+  const target = path.join(root, 'standalone-external-repo');
+  await mkdir(path.join(target, 'scripts'), { recursive: true });
+  const alignmentScript = path.join(target, 'scripts', 'alignment-check.mjs');
+  const componentScript = path.join(target, 'scripts', 'validate-registry.mjs');
+  await copyFile(path.resolve('skills/specflow/scripts/alignment-check.mjs'), alignmentScript);
+  await copyFile(path.resolve('skills/project-component-governance/scripts/validate-registry.mjs'), componentScript);
 
-  const packed = runCommand(
-    'npm',
-    ['pack', '--json', '--pack-destination', packRoot],
-    { cwd: path.resolve('.') },
-  );
-  const packResult = JSON.parse(packed.stdout);
-  assert.equal(packResult.length, 1);
-  assert.equal(packResult[0].files.some(({ path: packedPath }) => /\/evals\//u.test(packedPath)), false);
-  assert.equal(packResult[0].files.some(({ path: packedPath }) => /\/tests\//u.test(packedPath)), false);
-  assert.ok(packResult[0].files.some(({ path: packedPath }) => packedPath === 'skills/specflow/scripts/archive-receipt.mjs'));
-  assert.ok(packResult[0].files.some(({ path: packedPath }) => packedPath === 'distribution/recommendations.json'));
-  const tarball = path.join(packRoot, packResult[0].filename);
-  runCommand(
-    'npm',
-    ['install', '--ignore-scripts', '--no-audit', '--no-fund', tarball],
-    { cwd: toolRoot },
-  );
+  runGit(target, ['init']);
+  runGit(target, ['config', 'user.name', 'Synthetic Tester']);
+  runGit(target, ['config', 'user.email', 'synthetic@example.invalid']);
+  await writeFile(path.join(target, 'README.md'), '# External Project\n');
+  runGit(target, ['add', '.']);
+  runGit(target, ['commit', '-m', 'init']);
+  const baseSha = runGit(target, ['rev-parse', 'HEAD']).stdout.trim();
 
-  const cliPath = path.join(toolRoot, 'node_modules', '.bin', 'agent-foundation');
-  assert.equal((await lstat(cliPath)).isSymbolicLink(), true);
-  const run = (args) => runPackedCli(cliPath, args, unrelatedCwd);
+  await writeFile(path.join(target, 'README.md'), '# External Project Updated\n');
+  runGit(target, ['add', 'README.md']);
+  runGit(target, ['commit', '-m', 'docs: update readme']);
+  const alignOut = runCommand(process.execPath, [alignmentScript, '--target', target, '--base', baseSha]);
+  assert.equal(JSON.parse(alignOut.stdout).ok, true);
 
-  const packageVersion = JSON.parse(await readFile(path.resolve('package.json'), 'utf8')).version;
-  const packedHelp = runCommand(cliPath, ['--help'], { cwd: unrelatedCwd });
-  assert.match(packedHelp.stdout, /^用法：init/u);
-  const packedVersion = runCommand(cliPath, ['--version'], { cwd: unrelatedCwd });
-  assert.equal(packedVersion.stdout.trim(), `agent-foundation ${packageVersion}`);
-
-  const initialized = run(['init', '--target', target]);
-  assert.equal(initialized.status, 0, initialized.stderr);
-  assert.equal(initialized.json.status, 'initialized');
-
-  const recommended = run(['skill', 'recommend']);
-  assert.equal(recommended.status, 0, recommended.stderr);
-  assert.equal(recommended.json.defaultProfile, 'core');
-  assert.deepEqual(
-    recommended.json.profiles.find(({ name }) => name === 'core').skills,
-    ['specflow'],
-  );
-  assert.equal(recommended.json.firstApplyRequiresExplicitSelection, true);
-  assert.match(
-    recommended.json.skills.find(({ name }) => name === 'specflow').reason,
-    /不是无条件依赖/u,
-  );
-
-  const fullPlan = run(['distribution', 'plan', '--profile', 'full', '--target', target]);
-  assert.equal(fullPlan.status, 0, fullPlan.stderr);
-  assert.equal(fullPlan.json.profile, 'full');
-  assert.equal(fullPlan.json.items.length, recommended.json.skills.length);
-
-  const rejected = run(['distribution', 'apply', '--target', target]);
-  assert.equal(rejected.status, 1);
-  assert.equal(rejected.json.error.code, 'skill-selection-required');
-
-  const distributed = run(['distribution', 'apply', '--profile', 'core', '--target', target]);
-  assert.equal(distributed.status, 0, distributed.stderr);
-  assert.equal(distributed.json.status, 'applied');
-  assert.equal(distributed.json.profile, 'core');
-  assert.equal(distributed.json.results.length, 1);
-  assert.equal(distributed.json.foundationVersion, packageVersion);
-  const installedState = JSON.parse(
-    await readFile(path.join(target, '.agent-foundation', 'installed-skills.json'), 'utf8'),
-  );
-  assert.equal(installedState.foundationVersion, packageVersion);
-  assert.equal(installedState.distributionProfile, 'core');
-  assert.deepEqual(Object.keys(installedState.records), ['specflow']);
-
-  const upgradePlan = run(['upgrade', 'plan', '--target', target]);
-  assert.equal(upgradePlan.status, 0, upgradePlan.stderr);
-  assert.equal(upgradePlan.json.action, 'noop');
-  const upgradeApply = run(['upgrade', 'apply', '--target', target]);
-  assert.equal(upgradeApply.status, 0, upgradeApply.stderr);
-  assert.equal(upgradeApply.json.status, 'unchanged');
-
-  for (const args of [
-    ['doctor', '--target', target],
-    ['knowledge', 'check', '--target', target],
-    ['specflow', 'check', '--target', target],
-    ['distribution', 'verify', '--target', target],
-    ['context', 'resolve', '--target', target, '--paths', '.'],
-  ]) {
-    const result = run(args);
-    assert.equal(result.status, 0, result.stderr);
-    assert.equal(result.json.ok, true);
-  }
+  const helpOut = runCommand(process.execPath, [componentScript, '--help']);
+  assert.match(helpOut.stdout, /validate-registry\.mjs/u);
 });
 
-test('采用项目 Continuous CI 模板只调用固定版本 CLI 的只读治理命令', async () => {
+test('采用项目 Continuous CI 模板只调用目标仓自持脚本且零外部包安装', async () => {
   const template = await readFile(
     path.resolve('templates/ai-friendly-repository/ci/github-actions.yml'),
     'utf8',
   );
-  assert.match(template, /AGENT_FOUNDATION_PACKAGE: "REPLACE_WITH_EXACT_PACKAGE_SPEC"/u);
-  for (const command of [
-    'agent-foundation doctor',
-    'agent-foundation knowledge check',
-    'agent-foundation specflow check',
-    'agent-foundation distribution verify',
-    'git diff --exit-code',
-  ]) {
-    assert.ok(template.includes(command), command);
-  }
-  assert.doesNotMatch(template, /agent-foundation (?:init|distribution apply|skill install|skill update)/u);
+  assert.ok(template.includes('node scripts/alignment-check.mjs'));
+  assert.ok(template.includes('git diff --exit-code'));
+  assert.doesNotMatch(template, /npm install|npm exec|agent-engineering-foundation|distribution verify/u);
   assert.doesNotMatch(template, /\b(?:git commit|git push|npm publish|gh pr)\b/u);
 });
 
-test('采用项目 Delivery CI 模板只接受不可变 Git 候选并调用只读交付门禁', async () => {
+test('采用项目 Delivery CI 模板只接受不可变 Git 候选且零外部包安装', async () => {
   const template = await readFile(
     path.resolve('templates/ai-friendly-repository/ci/github-actions-delivery.yml'),
     'utf8',
   );
-  assert.match(template, /AGENT_FOUNDATION_PACKAGE: "REPLACE_WITH_EXACT_PACKAGE_SPEC"/u);
   assert.match(template, /base_sha:/u);
   assert.match(template, /source_sha:/u);
   assert.match(template, /spec_id:/u);
@@ -262,17 +125,9 @@ test('采用项目 Delivery CI 模板只接受不可变 Git 候选并调用只�
   assert.match(template, /association_args=\(--spec-id "\$SPEC_ID"\)/u);
   assert.match(template, /association_args=\(--exemption "\$EXEMPTION"\)/u);
   assert.match(template, /"\$\{association_args\[@\]\}" --phase delivery --required-check "\$REQUIRED_CHECK"/u);
+  assert.ok(template.includes('git diff --exit-code'));
   assert.doesNotMatch(template, /--delivery-provider|--repository/u);
-  for (const command of [
-    'agent-foundation doctor',
-    'agent-foundation knowledge check',
-    'agent-foundation specflow check',
-    'agent-foundation distribution verify',
-    'git diff --exit-code',
-  ]) {
-    assert.ok(template.includes(command), command);
-  }
-  assert.doesNotMatch(template, /agent-foundation (?:init|distribution apply|skill install|skill update)/u);
+  assert.doesNotMatch(template, /npm install|npm exec|agent-engineering-foundation|distribution verify/u);
   assert.doesNotMatch(template, /\b(?:git commit|git push|npm publish|gh pr)\b/u);
 });
 
@@ -316,12 +171,21 @@ test('仓库检查支持私有词表且不在结果中回显词条', async () =>
   assert.equal(JSON.stringify(blocked).includes(privateTerm), false);
 });
 
-test('Repository Check 对缺少统一自动更新声明的新 Skill 失败关闭', async () => {
+test('Repository Check 接受不带专有自动更新声明的开放格式 Skill，并拦截无效 Frontmatter', async () => {
   const root = await makeTemporaryRoot();
   await makeCheckableRepository(root);
-  const result = await checkRepository({ repoRoot: root });
-  assert.ok(result.errors.some(({ code, name }) =>
-    code === 'skill-managed-update-marker-missing' && name === 'demo-skill'));
+  const cleanResult = await checkRepository({ repoRoot: root });
+  assert.equal(
+    cleanResult.errors.some(({ code }) => code === 'invalid-skill' || code === 'skill-managed-update-marker-missing'),
+    false,
+    JSON.stringify(cleanResult.errors),
+  );
+  assert.ok(cleanResult.checks.some(({ code, name, status }) => code === 'skill' && name === 'demo-skill' && status === 'pass'));
+
+  await writeFile(path.join(root, 'skills', 'demo-skill', 'SKILL.md'), '# Missing frontmatter\n');
+  const invalidResult = await checkRepository({ repoRoot: root });
+  assert.equal(invalidResult.ok, false);
+  assert.ok(invalidResult.errors.some(({ code }) => code === 'invalid-skill'));
 });
 
 test('敏感扫描覆盖无扩展名文件、路径、暂存区和 Git 历史且不回显命中内容', async () => {

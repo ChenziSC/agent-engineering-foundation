@@ -1,0 +1,46 @@
+id: "2026-12-08-self-contained-adoption-and-npm-retirement"
+title: "转向零外部依赖的本地化接入模式并下线 npm 发布与受管分发体系"
+status: "in-progress"
+created_at: "2026-12-08"
+updated_at: "2026-12-08"
+scope:
+  - "AGENTS.md"
+  - "Install.md"
+  - "README.md"
+  - "package.json"
+  - ".github/"
+  - ".agent-foundation/"
+  - "distribution/"
+  - "adapters/README.md"
+  - "blueprints/skill-runtime/"
+  - "docs/"
+  - "knowledge/"
+  - "skills/"
+  - "starter/"
+  - "templates/"
+  - "packages/harness/"
+  - "specs/2026-12-08-self-contained-adoption-and-npm-retirement/"
+relations:
+  parent: null
+  children: []
+  supersedes: []
+  superseded_by: null
+artifacts:
+  spec: "./spec.md"
+  plan: "./plan.md"
+  tasks: "./tasks.md"
+  research: null
+  validation_report: null
+  archive_receipt: null
+  lifecycle_dir: "./lifecycle"
+freshness:
+  status: "current"
+  last_reviewed_at: "2026-12-08"
+  refresh_triggers:
+    - "仓库定位、公开交付形态或 Skill 自持脚本边界变化"
+    - "Harness 命令集合、Doctor/Repository Check 规则变化"
+active_context:
+  summary: "已完成转向零外部依赖本地化接入模式并下线 npm 发布、自动更新 Guard 与受管分发体系的全部改动，115 项单测、2 项规模回归及全仓门禁全部通过，等待维护者决定是否归档合并。"
+  next_task_id: null
+authorization:
+  terminal_transition_confirmed: false

@@ -7,7 +7,7 @@
 
 ## 摘要
 
-本仓库为不同 Harness Agent 提供可复用的工程治理规范、领域 Skill、确定性 Validator 和采用骨架。它补充宿主缺少的项目语义与可复核门禁，不建设平行的通用 Agent Runtime。
+本仓库是面向 Coding Agent 的开源工程治理参考仓、领域 Skill 源仓库与可拷贝自持积木库，提供可复用的项目规则模板、Specflow、领域 Skill、零依赖单文件校验脚本和参考 Harness。它补充宿主缺少的项目语义与可复核门禁，不建设平行的通用 Agent Runtime、包管理器或自动更新运行时。
 
 ## 稳定事实
 
@@ -15,11 +15,11 @@
 - 核心治理在没有私有平台时仍应可使用；
 - Framework 和 Knowledge 解释问题、原因、边界与不变量；
 - Docs 面向读者提供能力导航、目标结构、成熟度投影、发布检查和来源声明，不重复 Framework、Skill 或 Knowledge 的完整正文；
-- Skill、Starter、Template 和 Blueprint 支持项目采用；
+- `Install.md`、Skill、Starter、Template 和 Blueprint 支持外部项目一次性诊断、L1/L2/L3 分档裁剪与本地化落地，改造完成后目标仓彻底脱离本仓与任何外部 CLI；
 - Harness 和 Validator 负责仓库专有的确定性检查，Adapter 只隔离真实 Provider、语言工具链或无法由开放内容消除的宿主差异；
-- 当前最小参考实现覆盖 Starter、带版本来源且可独立打包的 CLI、Specflow、Knowledge、可解释的 Context 路由、项目级兼容 Skill 运行时分发与精确版本驱动的安全升级、Bootstrap/Continuous/Delivery 三级采用模板、本地 Git Change Gate、基于 Remote 与 Registry 的交付平台自动路由、可选 GitHub Actions Check/Workflow 只读证据、确定性契约检查和仓库静态检查；本仓自身使用根 Manifest、严格仓内 Skill Source Link 和同一套 Doctor/Distribution/Context/Knowledge/Specflow 检查，采用项目继续使用摘要约束的不可变副本；
+- 当前参考实现覆盖 Starter、本仓自检与参考 CLI、Specflow 双模式检查、Knowledge 双模式路由、可解释的 Context 路由、本地 Git Change Gate、基于 Remote 与 Registry 的交付平台自动路由、可选 GitHub Actions Check/Workflow 只读证据、确定性契约检查和仓库静态检查；本仓自身使用根 Manifest、严格仓内 Skill Source Link（`.agents/skills -> ../skills`）和同一套 Doctor/Context/Knowledge/Specflow/Repository Check，外部项目按需拷贝 Skill 与零依赖单文件脚本并自由本地化维护；
 - 采用项目可在完整生命周期模式与轻量对齐模式（`specflow alignment check`）之间按风险选择，也可在中心化 Knowledge Registry 与去中心化 frontmatter `globs` 轻路由之间按项目体量选择；两者共存且互不破坏。
-- 不可变包构建器只接受具有公共元数据的干净 Git Commit，生成 npm tarball 与包含 SemVer、Source Revision、SHA-256、目标 Registry 和 npm 摘要的 Release Manifest；手动 `publish-npm` Workflow 从版本 Tag 向 npmjs.org 发布该 tarball并回读 integrity，不创建 GitHub Release；Workflow、Tag 或 Run 存在不代表 npm 发布成功；
+- 本仓以公开 GitHub 仓库交付，`package.json` 保持 `"private": true`，不再发布 npm 包或维护消费端自动更新 Guard；
 - Context、Specflow 与 Knowledge 的规模边界使用完全合成的 small/mature/large 临时项目回归，最高覆盖 1000 个历史 Spec、3 个 Active Spec、200 个 Knowledge、500 条 Route 和 6 层祖先规则；该回归证明所测容量、预算降级和尾部错误检测，不证明真实大型团队采用效果；
 - `project-context-bootstrap` 的 7 个正式 Replay Case 已在声明范围内验证触发边界、状态语义、不确定性与敏感信息控制，行为资产标记为 `validated`；同源码同任务的真实样本只读对照仍显示规则审计和普通任务的上下文成本没有稳定下降，因此不外推为成本优化、长期团队、大型项目或其他 Host 已验证；
 - 适合程序判定的 Meta、Evidence/Claim、Checkpoint、增量覆盖、Web Evidence、Design Contract、Event Catalog、Skill Eval 和项目组件 Registry 已提供零依赖参考实现，语义真实性、抽象价值和发布授权仍由 Agent 或人工判断；
@@ -28,7 +28,7 @@
 - 项目自有基建通过 Integration Manifest 和显式 Registry 接入；公共核心不动态加载私有代码；
 - 组织专有词表保存在公开 Git 之外，由发布检查时显式注入且不在结果中回显；
 - 领域 Skill 可以选装，不应成为核心 Harness 的强制依赖；
-- Skill 的原生安装、权限、Sandbox、通用 Hook、MCP、会话与用户询问由目标 Host 负责；本仓兼容 Distribution、推荐 Profile、24 小时 TTL 共享 Update Guard、精确版本 Upgrade 与生产者 Source Link 的完整契约见 [deterministic-core-boundary.md](deterministic-core-boundary.md#skill-发布边界)。
+- Skill 的原生发现、安装、更新、权限、Sandbox、通用 Hook、MCP 与会话恢复由目标 Host 负责；本仓关于 Skill 开放复用、自包含单文件脚本同步与生产者 Source Link 的完整契约见 [deterministic-core-boundary.md](deterministic-core-boundary.md#skill-开放复用边界)。
 - 新能力必须证明相对宿主基线的增量价值、直接消费者和验证方式；通用代码探索、计划、测试和权限遵循不能单独包装成仓库能力。
 
 ## 设计原因
@@ -55,10 +55,9 @@
 | --- | --- | --- | --- |
 | 仓库上下文与规则 | AGENTS、Knowledge | Agent、维护者 | 影响任务路由和安全边界 |
 | 当前交付状态 | Specflow Meta 与产物 | Agent、CI、维护者 | 影响执行、恢复和归档 |
-| Skill 内容 | Skill 源目录 | Harness、Agent Host | 影响发现、安装和行为 |
-| Skill 安装建议 | Distribution 推荐契约 | Agent Host、维护者、采用项目、兼容 Harness | Agent 展示并询问，CLI 校验显式 Profile/可选项；不产生自动分类、依赖求解或卸载授权 |
-| Foundation 与 Skill 发布版本 | 根 Package 版本、不可变 Source Revision、Release Manifest、Distribution 安装状态、Manifest 与源目录摘要 | 维护者、采用项目、Host 原生发布流程、兼容 Harness | 影响工具来源、制品摘要、发布白名单和内容可复核版本；构建器与 Workflow 存在不代表正式发布已执行 |
-| Skill 外部依赖 | Skill 自包含脚本或 Host 原生依赖声明 | Agent Host、Skill | 影响安装后是否可执行，不由本仓发明通用协商协议 |
+| Skill 内容与自持脚本 | `skills/` 源目录与零依赖单文件脚本 | Agent Host、外部项目、本仓校验 | 影响发现、拷贝自持运行和行为 |
+| 分档改造指南 | `Install.md`、`project-context-bootstrap` | Coding Agent、项目维护者 | 引导按 L1/L2/L3 分档本地化落地，不制造外部 CLI 锁定 |
+| Skill 外部依赖 | Skill 自包含单文件脚本或 Host 原生依赖声明 | Agent Host、Skill | 影响拷贝后是否零外部依赖可执行，不由本仓发明通用协商协议 |
 | 行为评估证据 | Case、Rubric、脱敏 Trace 与 Replay | Runner、评审者 | 影响成熟度和回归判断，不选择调用模型 |
 | 确定性检查 | Harness、Validator | 项目、CI | 影响接入与交付门禁 |
 | 领域确定性契约 | Checkpoint、Change Validation、Web Evidence、Design Contract、Event Catalog、Component Registry | Skill、Agent、采用方 Adapter | 约束结构与证据边界，不替代领域语义判断 |
@@ -70,7 +69,7 @@
 | 失败模式 | 原因 | 正确做法 |
 | --- | --- | --- |
 | 只有大量 Markdown，没有快速接入路径 | 把设计完成误当成交付完成 | 为核心治理提供 Starter 和最小 Harness |
-| 所有领域 Skill 默认安装 | 没有区分核心、接入期与可选能力 | Manifest 只定义发布白名单；Agent 展示推荐理由并询问 `core`、`full` 或 `core + 可选项`，CLI 阻止静默首次 Apply |
+| 把全部 Skill 和重型流程一锅端塞进中小项目 | 没有按项目规模分档裁剪 | 按 `Install.md` 先诊断再按 L1/L2/L3 分档确认，只拷贝目标项目真正需要的规则、Skill 与单文件脚本 |
 | 核心依赖某个公司平台 | Adapter 边界缺失 | 核心只认识公开契约和 Provider 接口 |
 | 工具存在但没有设计原因 | 只沉淀 HOW | Framework 和 Knowledge 同步说明 WHY 与边界 |
 | Docs 为每项能力复制完整契约 | 把读者导航变成第二事实来源 | Docs 直接链接 Framework、Skill、Template 和 Blueprint |

@@ -1,6 +1,48 @@
+#!/usr/bin/env node
+
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { runGitSync, tryReadGitFileSync as tryReadGitFile } from '../shared/git.mjs';
-import { canonicalJson } from './archive-receipt.mjs';
+import { fileURLToPath } from 'node:url';
+
+function runGitSync(repositoryRoot, args) {
+  return execFileSync('git', args, {
+    cwd: repositoryRoot,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim();
+}
+
+function tryReadGitFile(repositoryRoot, revision, filePath) {
+  try {
+    return execFileSync('git', ['show', `${revision}:${filePath}`], {
+      cwd: repositoryRoot,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+  } catch {
+    return null;
+  }
+}
+
+function canonicalJson(value) {
+  if (value === null || typeof value === 'boolean' || typeof value === 'string') return JSON.stringify(value);
+  if (typeof value === 'number' && Number.isFinite(value)) return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map((item) => canonicalJson(item)).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value)
+      .sort((left, right) => {
+        const leftPoints = Array.from(left, (character) => character.codePointAt(0));
+        const rightPoints = Array.from(right, (character) => character.codePointAt(0));
+        for (let index = 0; index < Math.min(leftPoints.length, rightPoints.length); index += 1) {
+          if (leftPoints[index] !== rightPoints[index]) return leftPoints[index] - rightPoints[index];
+        }
+        return leftPoints.length - rightPoints.length;
+      })
+      .map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`)
+      .join(',')}}`;
+  }
+  throw new Error('JSON 值不受支持');
+}
 
 const SPEC_PATH_PATTERN = /^specs\/([^/]+)\/spec\.md$/u;
 const PROCESS_MARKDOWN = new Set(['spec.md', 'plan.md', 'tasks.md']);
@@ -402,4 +444,46 @@ export async function checkSpecflowAlignment(
     errors,
     warnings,
   };
+}
+
+function parseCliArgs(argv) {
+  const options = {};
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index];
+    if (token === '--help' || token === '-h') return { help: true };
+    if (token === '--no-final-commit') {
+      options.noFinalCommit = true;
+      continue;
+    }
+    if (!token.startsWith('--')) throw new Error(`未知参数：${token}`);
+    const key = token.slice(2);
+    const next = argv[index + 1];
+    if (!next || next.startsWith('--')) throw new Error(`缺少 --${key} 参数值`);
+    options[key] = next;
+    index += 1;
+  }
+  return { help: false, options };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const parsed = parseCliArgs(process.argv.slice(2));
+    if (parsed.help) {
+      process.stdout.write(
+        '用法：node alignment-check.mjs [--target <project-root>] [--base <base-ref>] [--source <source-ref>] [--no-final-commit]\n',
+      );
+    } else {
+      const target = parsed.options.target || process.cwd();
+      const result = await checkSpecflowAlignment(target, {
+        baseRef: parsed.options.base || 'HEAD~1',
+        sourceRef: parsed.options.source || 'HEAD',
+        requireFinalCommit: parsed.options.noFinalCommit !== true,
+      });
+      process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+      if (!result.ok) process.exitCode = 1;
+    }
+  } catch (error) {
+    process.stdout.write(`${JSON.stringify({ ok: false, error: { code: 'invalid-arguments', message: error.message } }, null, 2)}\n`);
+    process.exitCode = 2;
+  }
 }

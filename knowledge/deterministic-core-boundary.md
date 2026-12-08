@@ -79,22 +79,17 @@ Skill 只编排公开入口或携带真正自包含的脚本
 | `packages/` | 多调用方共享的解析、校验、事务和仓库门禁 | `skills/**` 私有脚本 |
 | `adapters/` | 真实 Provider、语言工具链或 Host 差异的薄转换 | 核心领域状态和通用安装框架 |
 | `skills/` | 领域触发、步骤、停止条件、References、Assets、Evals；必要时自包含脚本 | 被 Package 当作共享库、未声明仓外私有依赖 |
-| `distribution/` | 发布白名单、源目录和内容摘要 | Skill Runtime、权限模型、宿主 Capability 协商 |
 
-共享的 Specflow 归档/生命周期校验与组件 Registry 校验实现已迁移至 `packages/harness/src/specflow/archive-receipt.mjs` 与 `packages/harness/src/component/validate-registry.mjs`。其中 `skills/specflow/scripts/archive-receipt.mjs` 保留与权威实现字节一致的可分发自包含副本并由 `repository check` 的 `skill-script-sync` 校验防漂移，避免消费项目在仅使用 `npm exec` 接入时因缺少 `packages/` 相对路径而无法离线执行；`skills/project-component-governance/scripts/validate-registry.mjs` 保留薄入口，消费项目通过 `agent-foundation component check` 执行。`repository check` 中的 `dependency-direction` 静态门禁会对 `packages/`、`adapters/`、`frameworks/` 任何指向 `skills/` 的导入失败关闭，阻止反向依赖回潮。
+共享的 Specflow 归档/生命周期校验、轻量对齐校验与组件 Registry 校验权威实现位于 `packages/harness/src/specflow/archive-receipt.mjs`、`packages/harness/src/specflow/alignment.mjs` 与 `packages/harness/src/component/validate-registry.mjs`。三者在 `skills/specflow/scripts/archive-receipt.mjs`、`skills/specflow/scripts/alignment-check.mjs` 和 `skills/project-component-governance/scripts/validate-registry.mjs` 保留与权威实现字节一致、零跨模块依赖、可直接单文件拷贝到任意外部项目执行的自包含副本，并由 `repository check` 的 `skill-script-sync` 校验防漂移。`repository check` 中的 `dependency-direction` 静态门禁会对 `packages/`、`adapters/`、`frameworks/` 任何指向 `skills/` 的导入失败关闭，阻止反向依赖回潮。
 
-Harness 按领域拆分为 `src/shared/`、`src/init/`、`src/specflow/`、`src/knowledge/`、`src/context/`、`src/change-gate/`、`src/distribution/`、`src/doctor/`、`src/component/` 和 `src/repository/`；`src/shared/` 不反向导入领域模块、`harness.mjs`、Adapter、Framework 或 Skill，`harness.mjs` 保留为薄兼容聚合入口，不要求采用方改写公共导入路径。
+Harness 按领域拆分为 `src/shared/`、`src/init/`、`src/specflow/`、`src/knowledge/`、`src/context/`、`src/change-gate/`、`src/skills/`、`src/doctor/`、`src/component/` 和 `src/repository/`；`src/shared/` 不反向导入领域模块、`harness.mjs`、Adapter、Framework 或 Skill，`harness.mjs` 保留为兼容聚合入口。
 
-不可变包构建属于 `packages/` 的确定性边界：它只在具有公共元数据的干净 Git Commit 上调用标准 `npm pack`，计算并持久化 Source Revision、文件大小、目标 Registry 和摘要，且拒绝覆盖既有 Release Manifest。Tag 创建、Registry 上传、Provenance、权限与发布授权仍属于外部交付系统和维护者职责，不能下沉为构建器的隐式副作用。
+## Skill 开放复用边界
 
-## Skill 发布边界
-
-- Skill 源内容尽量遵循开放格式，由各 Agent Host 的原生目录、Plugin 或 Marketplace 负责安装和更新。
-- `distribution/manifest.yaml` 只作为本仓运行时发布白名单和声明文件摘要；默认分发不包含 Eval、Trace、Replay、运行报告或测试，也不演进为通用安装协议或运行时能力协商层。
-- Skill 内脚本必须自包含，或通过宿主原生机制声明外部命令、MCP、Package 或 Plugin 依赖；不能依赖本仓未随包发布的相对路径。
+- Skill 源内容遵循开放格式，由各 Agent Host 的原生目录、Plugin 或外部项目按需拷贝本地化维护；本仓不提供外部 npm 发行包、受管副本升级器或自动联网更新 Guard，也不在 `SKILL.md` 中注入专有更新样板声明。
+- Skill 内脚本必须自包含零外部依赖，可直接复制到目标项目独立运行；不能依赖本仓未随 Skill 一起带走的相对路径或外部 npm 包名。
 - 跨宿主差异优先通过相同内容兼容；只有经过真实宿主验证且无法消除的差异才增加薄 Adapter。
-- 现有项目级 `skill install/update`、显式 Profile/可选项驱动的 `distribution apply` 与精确版本驱动的 `upgrade plan/apply` 是参考兼容实现，可以维护受管摘要、版本方向、安全迁移和回归测试；发布白名单与推荐信息独立，Agent Host 负责向用户展示和询问，CLI 只对首次 Apply 强制显式选择，不建设 TTY 对话。消费项目由 Distribution 安装唯一共享 Update Guard；Skill 触发后以 24 小时 TTL 查询 npm 稳定 `latest`，命中新版时用精确版本复用 Upgrade，失败保留旧版，更新成功由 Agent 重读当前 Skill。显式 Upgrade 本身仍不查询 Registry 或选择 `latest`。生产者 Source Link 不安装 Guard、不联网检查、不自更新。Profile 缩小不授权卸载；这些实现只清理未被采用方修改且新 Manifest 已移除的旧受管文件，不继续扩展用户级安装、自动项目分类、依赖求解、动态插件、通用 Hook、权限、Sandbox 或 Capability Registry。
-- Foundation 源码仓可通过 Open Agent 薄 Adapter 声明生产者 Source Link；Harness 只允许当前源码根的 `.agents/skills -> ../skills`，并继续以 Distribution Manifest 校验发布摘要。该特例不允许采用项目直接读取 Foundation 工作区，也不放宽其他 Symlink 或构成通用 Runtime。
+- Foundation 源码仓可通过 Open Agent 薄 Adapter 声明生产者 Source Link；Harness 只允许当前源码根的 `.agents/skills -> ../skills`，由 `repository check` 与 `doctor` 校验。该特例不允许外部项目直接链接 Foundation 工作区，也不放宽其他 Symlink 或构成通用 Runtime。
 
 ## 成熟度与名称
 

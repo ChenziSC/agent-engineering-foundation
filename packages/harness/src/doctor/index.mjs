@@ -2,20 +2,19 @@ import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { defaultAdapterRegistry } from '../../../../adapters/registry.mjs';
 import { FoundationError } from '../shared/errors.mjs';
-import { assertNoSymlinkSegments, digestTree, relativeInside, statOrNull } from '../shared/filesystem.mjs';
+import { assertNoSymlinkSegments, relativeInside, statOrNull } from '../shared/filesystem.mjs';
 import { isGitIgnoredAndTrackedSync as isIgnoredAndTrackedInGit } from '../shared/git.mjs';
-import { REPO_ROOT, REQUIRED_STARTER_FILES, assertSimpleName } from '../shared/constants.mjs';
+import { REPO_ROOT, REQUIRED_STARTER_FILES } from '../shared/constants.mjs';
 import { readProjectManifest } from '../shared/project-manifest.mjs';
 import { checkComponentRegistry } from '../component/validate-registry.mjs';
 import { checkSpecflowGovernance } from '../specflow/governance.mjs';
 import { checkKnowledgeGovernance, loadGovernanceIndexes } from '../knowledge/governance.mjs';
 import {
   inspectProjectSourceLink,
-  readInstallState,
   resolveHost,
   resolveHostSkillsDirectory,
   resolveProjectSourceRuntime,
-} from '../distribution/skills.mjs';
+} from '../skills/index.mjs';
 
 async function collectMarkdownFilesForScan(projectRoot, current, files) {
   const entries = await readdir(current, { withFileTypes: true });
@@ -109,6 +108,7 @@ export async function doctorProject(target, { adapterRegistry = defaultAdapterRe
   let manifest = null;
   let hostIntegration = null;
   let hostAdapter = null;
+  let hostSkillsDirectory = null;
   let sourceRuntime = null;
   let deprecatedReferences = [];
   let knowledgeDirectory = 'knowledge';
@@ -120,7 +120,7 @@ export async function doctorProject(target, { adapterRegistry = defaultAdapterRe
       : [];
     hostIntegration = manifest.integrations.find((integration) => integration.capability === 'host');
     hostAdapter = resolveHost(adapterRegistry, hostIntegration.adapterId);
-    const hostSkillsDirectory = resolveHostSkillsDirectory(hostAdapter, projectRoot, hostIntegration);
+    hostSkillsDirectory = resolveHostSkillsDirectory(hostAdapter, projectRoot, hostIntegration);
     sourceRuntime = resolveProjectSourceRuntime(hostAdapter, projectRoot, hostIntegration, REPO_ROOT);
     if (sourceRuntime) {
       const link = await inspectProjectSourceLink(projectRoot, sourceRuntime);
@@ -173,65 +173,28 @@ export async function doctorProject(target, { adapterRegistry = defaultAdapterRe
     checks.push(...components.checks);
   }
 
-  try {
-    const state = await readInstallState(projectRoot);
+  if (!sourceRuntime && hostSkillsDirectory) {
+    const skillsDirStat = await statOrNull(hostSkillsDirectory);
     const hasProjectGit = Boolean(await statOrNull(path.join(projectRoot, '.git')));
-    for (const [name, record] of Object.entries(state.records)) {
-      try {
-        assertSimpleName(name, '已安装 Skill 名称');
-        if (!hostIntegration || !hostAdapter || record.host !== hostIntegration.adapterId || record.scope !== 'project') {
-          errors.push({ code: 'unsupported-installed-skill-target', name });
-          continue;
-        }
-        const destination = path.resolve(projectRoot, record.path);
-        relativeInside(projectRoot, destination);
-        const expected = path.join(resolveHostSkillsDirectory(hostAdapter, projectRoot, hostIntegration), name);
-        if (destination !== expected) {
-          errors.push({ code: 'installed-skill-path-mismatch', name, path: record.path });
-          continue;
-        }
-        if (sourceRuntime) {
-          if (
-            record.mode !== 'source' ||
-            record.digest !== undefined ||
-            record.source !== path.posix.join('skills', name)
-          ) {
-            errors.push({ code: 'installed-skill-source-record-mismatch', name });
-            continue;
-          }
-          const source = path.join(sourceRuntime.sourceRoot, name);
-          await assertNoSymlinkSegments(projectRoot, source);
-          const sourceStat = await statOrNull(source);
-          if (!sourceStat?.isDirectory() || sourceStat.isSymbolicLink()) {
-            errors.push({ code: 'installed-skill-missing', name, path: record.source });
-          } else {
-            checks.push({ code: 'installed-skill-source', name, status: 'pass' });
-          }
-          continue;
-        }
-        await assertNoSymlinkSegments(projectRoot, destination);
-        const destinationStat = await statOrNull(destination);
-        if (!destinationStat?.isDirectory() || destinationStat.isSymbolicLink()) {
-          errors.push({ code: 'installed-skill-missing', name, path: record.path });
-          continue;
-        }
-        const digest = await digestTree(destination);
-        if (digest !== record.digest) errors.push({ code: 'installed-skill-modified', name, path: record.path });
-        else checks.push({ code: 'installed-skill', name, status: 'pass' });
-        if (hasProjectGit && isIgnoredAndTrackedInGit(projectRoot, record.path)) {
+    if (skillsDirStat?.isDirectory() && !skillsDirStat.isSymbolicLink()) {
+      const entries = await readdir(hostSkillsDirectory, { withFileTypes: true });
+      entries.sort((left, right) => left.name.localeCompare(right.name));
+      for (const entry of entries) {
+        if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
+        const relativeSkillPath = relativeInside(projectRoot, path.join(hostSkillsDirectory, entry.name))
+          .split(path.sep)
+          .join('/');
+        checks.push({ code: 'project-skill', name: entry.name, path: relativeSkillPath, status: 'pass' });
+        if (hasProjectGit && isIgnoredAndTrackedInGit(projectRoot, relativeSkillPath)) {
           warnings.push({
-            code: 'tracked-managed-skill-copy',
-            name,
-            path: record.path,
-            message: '受管 Skill 副本已被 .gitignore 忽略，但仍存在于 Git 跟踪索引中',
+            code: 'tracked-ignored-skill-copy',
+            name: entry.name,
+            path: relativeSkillPath,
+            message: '项目 Skill 副本已被 .gitignore 忽略，但仍存在于 Git 跟踪索引中',
           });
         }
-      } catch (error) {
-        errors.push({ code: error.code || 'invalid-installed-skill', name, message: error.message });
       }
     }
-  } catch (error) {
-    errors.push({ code: error.code || 'invalid-install-state', message: error.message });
   }
 
   if (deprecatedReferences.length > 0) {
