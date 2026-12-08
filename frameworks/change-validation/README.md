@@ -16,3 +16,10 @@
 [Schema](change-validation.schema.json)、[模板](change-validation.template.json)和[参考实现](scripts/change-validation.mjs)可以直接复制到采用方项目。
 
 参考实现只校验路径覆盖、结果状态和 Evidence 引用，不能从字符串或枚举判断 Evidence 是否真正独立。来源关系、共同盲区和规则是否充分由 Safe Change、Agent 或人工 Review 判断，不能为了自动化增加一个可随意填写的“独立”字段。
+
+## 双形态回归 Case 与写入安全闸门（可选）
+
+矩阵支持可选的 `regression_cases` 数组，用于把业务场景以“自然语言定义（`spec_path`）+ 可选同名可执行脚本（`script_path`）”的方式纳入确定性校验：
+
+- **草稿与确认分离**：新生成的回归 Case 为 `draft`，必须经人工复核并跑通后才推进为 `verified`；`draft` 状态的 Case 即使运行成功也不得冒充通过门禁证据（`draft-regression-case-not-verified`）。
+- **写入型默认安全闸门**：`mode: "write"` 的回归 Case 默认 `allow_final_write: false`（只验证前置步骤与提交前预览）；禁止指向生产环境（`prod`/`production`/`online`/`live`）；显式启用 `allow_final_write: true` 时必须同时声明清晰的 `cleanup_plan`（数据清理或回滚方式）。

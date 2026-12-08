@@ -17,7 +17,28 @@
 ```bash
 node packages/harness/bin/agent-foundation.mjs eval run --skill <skill-name> --target <foundation-repo>
 node packages/harness/bin/agent-foundation.mjs eval compare --baseline <baseline-report.json> --candidate <candidate-report.json>
+node packages/harness/bin/agent-foundation.mjs eval triage --file <feedback.json>
+node packages/harness/bin/agent-foundation.mjs eval source-isolation init --target <repo>
+node packages/harness/bin/agent-foundation.mjs eval source-isolation check --target <repo> --policy <policy.json>
 ```
+
+## 真实失败三路分流与反哺闭环
+
+离线回放之外，真实使用中观察到的失败不应盲目堆进 Knowledge 或 Prompt。使用 [feedback-triage.mjs](scripts/feedback-triage.mjs)（CLI `eval triage`）按三路根因确定性分流聚簇：
+
+| 路由 | 根因类型 | 反哺动作 |
+| --- | --- | --- |
+| `knowledge` | 文档缺失、过期或业务口径模糊 | 补充或修订对应 Knowledge，不改 Skill |
+| `skill` | 知识已在库但做法不对（如未澄清就作答、答错对象、未验证下结论、只追问不自查、跳步、范围漂移） | 修订对应 Skill 并沉淀新的 Eval Case |
+| `engineering` | 工具、脚本、环境或平台缺陷 | 转工程修复，不改动文档或 Skill |
+
+**人工正解前置门禁**：只有同一缺陷簇达到最小聚簇数（默认 2）**且**存在至少一条经人工确认的正确做法（`verified_correction`）时，才标记为 `actionable: true`；缺少人工正解的簇只保留观察台账，禁止让 Agent 无依据自评自改。
+
+## 评测来源隔离门禁（Source Isolation）
+
+在真实 Git 仓库开展独立实现对比评测（Baseline vs Candidate）时，使用 [source-isolation.mjs](scripts/source-isolation.mjs)（CLI `eval source-isolation init|check`）锁定当前开发分支与基线提交，把仓库其余分支、远端引用、Tag 和 stash 标记为禁读来源，并在评测过程中校验未切换分支、未偏离基线且未引用禁读来源或未获白名单批准的外部材料。
+
+该能力是可复用的 **Git 工作流审计门禁**，不是操作系统级读取沙箱；需要强物理隔离时应使用不含禁读引用的独立仓库副本。
 
 `eval run` 默认读取 Skill 内的 `evals/replay.json` 并将可复核报告输出到标准输出；采用方可以显式保存该 JSON。模型和推理强度继承调用时环境，不属于报告契约。
 

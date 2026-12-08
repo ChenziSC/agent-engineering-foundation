@@ -1,0 +1,38 @@
+id: "2026-12-03-architecture-eval-and-regression-gates"
+title: "代码架构 AI 友好清单、Skill 失败三路分流、来源隔离与写入型回归安全闸门"
+status: "archived"
+created_at: "2026-12-03"
+updated_at: "2026-12-08"
+scope:
+  - "templates/ai-friendly-repository/"
+  - "skills/project-context-bootstrap/"
+  - "skills/safe-change/"
+  - "frameworks/skill-eval/"
+  - "frameworks/change-validation/"
+  - "packages/harness/"
+  - "distribution/manifest.yaml"
+  - "knowledge/"
+  - "specs/2026-12-03-architecture-eval-and-regression-gates/"
+relations:
+  parent: null
+  children: []
+  supersedes: []
+  superseded_by: null
+artifacts:
+  spec: "./spec.md"
+  plan: "./plan.md"
+  tasks: "./tasks.md"
+  research: null
+  validation_report: null
+  archive_receipt: "./archive-receipt.yaml"
+  lifecycle_dir: "./lifecycle"
+freshness:
+  status: "current"
+  last_reviewed_at: "2026-12-03"
+  refresh_triggers:
+    - "AI 友好代码架构清单、Bootstrap 诊断维度、Skill 失败分流、来源隔离或写入型回归闸门契约变化"
+active_context:
+  summary: "第三阶段实现、新增测试与全量治理门禁验证均已完成，等待维护者复核并决定是否归档与提交。"
+  next_task_id: null
+authorization:
+  terminal_transition_confirmed: true

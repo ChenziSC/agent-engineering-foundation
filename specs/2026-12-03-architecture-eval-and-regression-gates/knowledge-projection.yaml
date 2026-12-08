@@ -1,0 +1,37 @@
+impact: "reviewed"
+decisions:
+  - action: "update"
+    knowledge_id: "repository-positioning"
+    target_knowledge_id: null
+    reason: "新增语言无关 AI 友好代码架构设计清单、Skill Eval 失败三路分流聚簇与来源隔离审计门禁，以及 Change Validation 可选双形态回归 Case 与写入安全闸门。"
+    evidence_refs:
+      - "templates/ai-friendly-repository/code-architecture-checklist.md"
+      - "frameworks/skill-eval/scripts/feedback-triage.mjs"
+      - "frameworks/skill-eval/scripts/source-isolation.mjs"
+      - "frameworks/change-validation/scripts/change-validation.mjs"
+      - "packages/harness/README.md"
+      - "knowledge/repository-positioning.md"
+  - action: "still-valid"
+    knowledge_id: "deterministic-core-boundary"
+    target_knowledge_id: null
+    reason: "新增脚本均落在 frameworks/ 稳定确定性所有者下，遵循零运行时依赖与向下依赖方向边界。"
+    evidence_refs:
+      - "frameworks/skill-eval/scripts/feedback-triage.mjs"
+      - "frameworks/skill-eval/scripts/source-isolation.mjs"
+      - "frameworks/change-validation/scripts/change-validation.mjs"
+      - "knowledge/deterministic-core-boundary.md"
+  - action: "still-valid"
+    knowledge_id: "self-hosted-governance"
+    target_knowledge_id: null
+    reason: "仓库自举的 Specflow、Knowledge Projection、Doctor 与 Change Gate 流程保持不变。"
+    evidence_refs:
+      - "distribution/manifest.yaml"
+      - "knowledge/self-hosted-governance.md"
+  - action: "still-valid"
+    knowledge_id: "public-generalization-policy"
+    target_knowledge_id: null
+    reason: "全部新增设计清单、脚本、Schema 与合成测试均已抽象为通用公开资产，不包含任何内部标识或数据。"
+    evidence_refs:
+      - "frameworks/skill-eval/tests/feedback-and-isolation.test.mjs"
+      - "frameworks/change-validation/tests/change-validation.test.mjs"
+      - "knowledge/public-generalization-policy.md"

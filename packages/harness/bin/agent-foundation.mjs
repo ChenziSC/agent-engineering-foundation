@@ -32,6 +32,8 @@ import {
 } from '../src/harness.mjs';
 import { checkEvidenceBundleFile } from '../../../frameworks/evidence/scripts/evidence-bundle.mjs';
 import { buildEvalRun, compareEvalRuns } from '../../../frameworks/skill-eval/scripts/eval-runner.mjs';
+import { triageFeedbackRecords } from '../../../frameworks/skill-eval/scripts/feedback-triage.mjs';
+import { checkSourceIsolationPolicy, initSourceIsolationPolicy } from '../../../frameworks/skill-eval/scripts/source-isolation.mjs';
 import { checkComponentRegistry } from '../src/component/validate-registry.mjs';
 import { deriveResumePlan, validateCheckpoint } from '../../../frameworks/checkpoint/scripts/checkpoint.mjs';
 import { evaluateChangeValidation } from '../../../frameworks/change-validation/scripts/change-validation.mjs';
@@ -41,7 +43,7 @@ import { summarizeWebEvidence } from '../../../frameworks/web-evidence/scripts/w
 import { evaluatePrefetchCandidate } from '../../../frameworks/web-prefetch/scripts/prefetch-candidate.mjs';
 
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const USAGE = '用法：init [plan] | doctor | specflow check | specflow alignment check [--base <ref>] [--source <ref>] [--no-final-commit] | knowledge check | knowledge projection plan|apply|verify --projection <file> --spec-id <id> --reviewed-at <YYYY-MM-DD> [--paths <path,...>] | context resolve [--task-type <type>] [--paths <path,...>] | source-control inspect --base <ref> [--source <ref>] [--include <path,...>] [--exclude <path,...>] | change gate check --base <ref> (--spec-id <id> [--spec-id <id>...] | --exemption <code>) [--phase work|delivery] [--source <ref>] [--include <path,...>] [--exclude <path,...>] [--required-check <provider-selector>] [--delivery-remote <remote> | --delivery-provider <provider> --repository <repository>] | repository check [--deny-file <file>] [--git-scope none|staged|reachable|all] | distribution plan|apply|verify [--manifest <file>] [--profile <name>] [--include-skill <name>...] [--target <dir>] | upgrade plan|apply [--manifest <file>] [--profile <name>] [--include-skill <name>...] [--target <dir>] | evidence check --file <bundle.json> | checkpoint check|resume --file <checkpoint.json> [--input-digest <sha256>] | change-validation check --file <matrix.json> | web-evidence summarize --file <evidence.json> | prefetch check --file <candidate.json> | design check --file <contract.json> | tracking check --file <catalog.json> | component check [--target <project>] [--config <file>] | eval run --skill <name> [--target <repo>] [--replay <file>] | eval compare --baseline <report.json> --candidate <report.json> | skill list|recommend | skill check|plan|install|update --name <skill> [--target <dir>] [--host <adapter-id>]';
+const USAGE = '用法：init [plan] | doctor | specflow check | specflow alignment check [--base <ref>] [--source <ref>] [--no-final-commit] | knowledge check | knowledge projection plan|apply|verify --projection <file> --spec-id <id> --reviewed-at <YYYY-MM-DD> [--paths <path,...>] | context resolve [--task-type <type>] [--paths <path,...>] | source-control inspect --base <ref> [--source <ref>] [--include <path,...>] [--exclude <path,...>] | change gate check --base <ref> (--spec-id <id> [--spec-id <id>...] | --exemption <code>) [--phase work|delivery] [--source <ref>] [--include <path,...>] [--exclude <path,...>] [--required-check <provider-selector>] [--delivery-remote <remote> | --delivery-provider <provider> --repository <repository>] | repository check [--deny-file <file>] [--git-scope none|staged|reachable|all] | distribution plan|apply|verify [--manifest <file>] [--profile <name>] [--include-skill <name>...] [--target <dir>] | upgrade plan|apply [--manifest <file>] [--profile <name>] [--include-skill <name>...] [--target <dir>] | evidence check --file <bundle.json> | checkpoint check|resume --file <checkpoint.json> [--input-digest <sha256>] | change-validation check --file <matrix.json> | web-evidence summarize --file <evidence.json> | prefetch check --file <candidate.json> | design check --file <contract.json> | tracking check --file <catalog.json> | component check [--target <project>] [--config <file>] | eval run --skill <name> [--target <repo>] [--replay <file>] | eval compare --baseline <report.json> --candidate <report.json> | eval triage --file <feedback.json> | eval source-isolation init|check [--target <repo>] [--policy <file>] | skill list|recommend | skill check|plan|install|update --name <skill> [--target <dir>] [--host <adapter-id>]';
 
 async function readCliVersion() {
   const packageJson = JSON.parse(await readFile(path.join(PACKAGE_ROOT, 'package.json'), 'utf8'));
@@ -63,7 +65,10 @@ function parseArgs(argv) {
     const key = value.slice(2);
     const next = argv[index + 1];
     const parsedValue = !next || next.startsWith('--') ? true : next;
-    if (['spec-id', 'required-check', 'include-skill'].includes(key) && Object.hasOwn(options, key)) {
+    if (
+      ['spec-id', 'required-check', 'include-skill', 'allowed-artifact', 'artifact', 'inspected-ref'].includes(key) &&
+      Object.hasOwn(options, key)
+    ) {
       options[key] = Array.isArray(options[key]) ? [...options[key], parsedValue] : [options[key], parsedValue];
       if (parsedValue !== true) index += 1;
       continue;
@@ -236,6 +241,22 @@ async function run() {
     const baseline = JSON.parse(await readFile(required(options, 'baseline'), 'utf8'));
     const candidate = JSON.parse(await readFile(required(options, 'candidate'), 'utf8'));
     return compareEvalRuns(baseline, candidate);
+  }
+  if (command === 'eval' && subcommand === 'triage') {
+    return triageFeedbackRecords(await readJsonOption());
+  }
+  if (command === 'eval' && subcommand === 'source-isolation' && operation === 'init') {
+    return initSourceIsolationPolicy(target, {
+      allowedArtifacts: repeatedList('allowed-artifact'),
+    });
+  }
+  if (command === 'eval' && subcommand === 'source-isolation' && operation === 'check') {
+    const rawPolicy = JSON.parse(await readFile(path.resolve(required(options, 'policy')), 'utf8'));
+    const policy = rawPolicy.policy || rawPolicy;
+    return checkSourceIsolationPolicy(target, policy, {
+      citedArtifacts: repeatedList('artifact'),
+      inspectedRefs: repeatedList('inspected-ref'),
+    });
   }
   if (command === 'skill' && subcommand === 'list') return { ok: true, skills: await discoverSkills() };
   if (command === 'skill' && subcommand === 'recommend') return recommendSkills();
