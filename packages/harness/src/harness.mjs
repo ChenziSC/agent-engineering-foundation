@@ -3,6 +3,7 @@ import { REPO_ROOT, STARTER_ROOT, STATE_RELATIVE_PATH } from './shared/constants
 
 export { FoundationError } from './shared/errors.mjs';
 export { checkSpecflowGovernance } from './specflow/governance.mjs';
+export { checkSpecflowAlignment } from './specflow/alignment.mjs';
 export {
   applyKnowledgeProjection,
   checkKnowledgeGovernance,

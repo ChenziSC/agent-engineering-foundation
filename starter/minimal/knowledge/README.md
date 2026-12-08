@@ -2,8 +2,11 @@
 
 本目录只保存跨任务稳定的事实、设计原因、契约、代码入口和刷新条件。
 
+**准入第一原则**：凡是 Agent 直接搜索代码、阅读类型、枚举或接口定义即可安全获取的细节（如字段清单、枚举值表、大段代码抄录、易变阈值），**不写入 Knowledge**。Knowledge 只记录代码无法表达的整体定位、历史演进、设计取舍（WHY）、硬约束和修改联动指南。
+
 - `registry.json` 登记知识条目和适用范围；
 - `code-entry-map.json` 根据任务类型和路径选择需要读取的知识；
+- 若项目暂不需要中心化索引和来源摘要追踪，也可省略 `registry`/`code-entry-map`，改为在各 `knowledge/*.md` 顶部声明极简 `owner` 与 `globs` frontmatter，`knowledge check` 与 `context resolve --paths` 同样可直接校验和按路径加载；
 - 当前进度、临时调查和聊天摘要保存在 Specflow，而不是 Knowledge；
 - 代码入口或契约变化时，将相关条目标记为 `review-required`，不要静默删除。
 - 每个条目的 `source_evidence` 必须覆盖全部 `authoritative_sources` 并保存 SHA-256；摘要变化表示需要语义复核，不能只刷新摘要。

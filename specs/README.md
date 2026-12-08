@@ -2,6 +2,8 @@
 
 本目录保存仓库自身的研发事项。仓库不仅提供 Specflow，也使用同一套规则管理自己的演进。
 
+> 说明：本仓自举采用完整生命周期模式（`meta.yaml` + Receipt + Lifecycle）；采用项目若不需要独立元数据与归档证据链，也可以选用 `specflow` 提供的[轻量对齐模式](../skills/specflow/references/lightweight-alignment.md)（`agent-foundation specflow alignment check`）。
+
 ## 目录约定
 
 ```text

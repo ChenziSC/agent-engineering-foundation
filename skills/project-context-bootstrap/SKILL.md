@@ -56,6 +56,8 @@ description: 从存量项目的规则、长期文档、公开契约、代码入�
 
 ## 硬性门禁
 
+- **代码可自描述内容禁入 Knowledge**：凡是 Agent 直接搜索代码、阅读类型、枚举、接口签名或目录结构即可安全获取的事实，不进入长期 Knowledge；Knowledge 只保留模块定位、历史演进、设计取舍（WHY）、硬约束和修改联动指南。
+- 轻量项目允许使用带 `owner` 与 `globs` frontmatter 的 `knowledge/*.md` 配合 `context resolve` 路由，不强制为每个存量项目预建中心化 Registry 与 Code Entry Map；需要来源摘要追踪和强审计时再启用中心化索引。
 - 不把该 Skill 用作每次仓库任务或新会话的必经步骤。
 - 不把 Host 已有的搜索、阅读、符号定位和调用关系探索包装成独立模式。
 - 不把未 Harness 化设计成长期 fallback；先做只读计划和语义候选，再由独立授权完成 Harness 化。

@@ -1,0 +1,95 @@
+schema_version: 1
+receipt_id: "2026-12-03-lightweight-governance-and-guardrails:first-terminal"
+spec_id: "2026-12-03-lightweight-governance-and-guardrails"
+created_at: "2026-12-08T12:10:00Z"
+transition:
+  from: "in-progress"
+  to: "archived"
+authorization:
+  confirmed: true
+  confirmed_at: "2026-12-08T12:10:00Z"
+  authority: "maintainer"
+  evidence_ref: "conversation:2026-12-08:archive-and-merge-to-main"
+snapshot:
+  source_revision: "6192d241d53c518754de9922d41f0fd41d826e77"
+  base_revision: "2629904095ca9f497610e021baf32305f501c384"
+  change:
+    algorithm: "sha256"
+    scope: "merge-candidate"
+    digest: "sha256:a0f8d13c03b145b76346bb3ca4937186c55fa6cc863939c8619e27cae2b2e058"
+    excludes:
+      - "specs/2026-12-03-lightweight-governance-and-guardrails"
+  artifacts:
+    - role: "spec"
+      path: "./spec.md"
+      digest: "sha256:66efae489c5cebecfc6d677474ba9280bc2547e37b4d4690090e0635ee493073"
+    - role: "plan"
+      path: "./plan.md"
+      digest: "sha256:648ebfc997a20b54ebc847a9be7d9506b70d44a3b0950fbc2378184eef1f6db3"
+    - role: "tasks"
+      path: "./tasks.md"
+      digest: "sha256:dcdc99cae27c8130161abee35686ff9439a9e94817cd92ff22e3eb2496f81bd5"
+validation:
+  result: "pass"
+  completed_conditions:
+    - "AC-001"
+    - "AC-002"
+    - "AC-003"
+    - "AC-004"
+    - "AC-005"
+  unresolved_blockers: []
+  evidence_refs:
+    - "commit:6192d241d53c518754de9922d41f0fd41d826e77"
+    - "gate:work:sha256:38bcc666ea9318a6d4cef361d22d36df6b06a9c3bc5002b0c42cef2b9d106b58"
+    - "snapshot:sha256:a0f8d13c03b145b76346bb3ca4937186c55fa6cc863939c8619e27cae2b2e058"
+    - "test:npm-test-137-pass"
+    - "test:npm-run-test-scale-2-pass"
+    - "check:repository-check-pass"
+    - "check:knowledge-projection-verified"
+    - "check:git-diff-check"
+knowledge_projection:
+  impact: "reviewed"
+  decisions:
+    - action: "update"
+      knowledge_id: "repository-positioning"
+      target_knowledge_id: null
+      reason: "新增 Specflow 轻量对齐模式与 Knowledge frontmatter globs 轻路由，与既有完整模式并行共存。"
+      evidence_refs:
+        - "packages/harness/src/specflow/alignment.mjs"
+        - "packages/harness/src/knowledge/frontmatter.mjs"
+        - "packages/harness/README.md"
+        - "knowledge/repository-positioning.md"
+    - action: "update"
+      knowledge_id: "self-hosted-governance"
+      target_knowledge_id: null
+      reason: "记录轻量对齐门禁、Change Gate 控制文档与脚本豁免边界、Knowledge 轻路由与代码自描述禁入红线，以及 Doctor 三项新健康检查。"
+      evidence_refs:
+        - "packages/harness/src/specflow/alignment.mjs"
+        - "packages/harness/src/change-gate/index.mjs"
+        - "packages/harness/src/knowledge/frontmatter.mjs"
+        - "packages/harness/src/doctor/index.mjs"
+        - "knowledge/self-hosted-governance.md"
+    - action: "still-valid"
+      knowledge_id: "deterministic-core-boundary"
+      target_knowledge_id: null
+      reason: "新增实现全部落在 packages/harness/src/ 稳定所有者内，遵守既有宿主与依赖方向边界。"
+      evidence_refs:
+        - "packages/harness/src/specflow/alignment.mjs"
+        - "packages/harness/src/knowledge/frontmatter.mjs"
+        - "knowledge/deterministic-core-boundary.md"
+    - action: "still-valid"
+      knowledge_id: "public-generalization-policy"
+      target_knowledge_id: null
+      reason: "全部规则、模板、代码与合成测试均已抽象为通用公开实现，无内部专有标识或数据。"
+      evidence_refs:
+        - "packages/harness/test/lightweight-governance.test.mjs"
+        - "knowledge/public-generalization-policy.md"
+relations_snapshot:
+  parent: null
+  children: []
+  supersedes: []
+  superseded_by: null
+integrity:
+  algorithm: "sha256"
+  canonicalization: "canonical-json-v1"
+  payload_digest: "sha256:9ef7dfba2d69425546b510b60369864d6b0d6e0e746ce8ff14288fb8af8bea4d"

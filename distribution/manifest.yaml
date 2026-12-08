@@ -29,7 +29,7 @@ skills:
     source: skills/project-context-bootstrap
     version:
       type: content-hash
-      value: sha256:0b1fa36b793dbd02efff457e14b8bdcf9f669915ae53d672b6ccc71822e0c23e
+      value: sha256:9b29545c656e37866421f766a8659207d5d21f2435903fee37c679894febad3e
     distributable: true
     required_files:
       - SKILL.md
@@ -64,7 +64,7 @@ skills:
     source: skills/specflow
     version:
       type: content-hash
-      value: sha256:53c4ba0f48df07040f9eb538267ab635ad4dc8ace7e31401658cf373a1b45ec2
+      value: sha256:46263362ed4bd9b335d88339a851ecd1e559a30682439c05250d72b030ff6d30
     distributable: true
     required_files:
       - SKILL.md

@@ -80,9 +80,15 @@ export async function readProjectManifest(projectRoot) {
       'totalFullTextBytes',
       'maxIndexEntriesPerArtifact',
       'maxRuleFileBytes',
+      'deprecatedReferences',
     ]);
     const validInteger = (value, minimum, maximum) =>
       Number.isInteger(value) && value >= minimum && value <= maximum;
+    const validDeprecatedReferences = (value) =>
+      value === undefined ||
+      (Array.isArray(value) &&
+        value.length <= 50 &&
+        value.every((item) => typeof item === 'string' && item.trim().length > 0 && item.length <= 200));
     if (
       !context ||
       typeof context !== 'object' ||
@@ -92,7 +98,8 @@ export async function readProjectManifest(projectRoot) {
       !validInteger(context.totalFullTextBytes, 256, 64 * 1024 * 1024) ||
       context.totalFullTextBytes < context.perSpecFullTextBytes ||
       !validInteger(context.maxIndexEntriesPerArtifact, 16, 4096) ||
-      (context.maxRuleFileBytes !== undefined && !validInteger(context.maxRuleFileBytes, 256, 16 * 1024 * 1024))
+      (context.maxRuleFileBytes !== undefined && !validInteger(context.maxRuleFileBytes, 256, 16 * 1024 * 1024)) ||
+      !validDeprecatedReferences(context.deprecatedReferences)
     ) {
       throw new FoundationError(
         'invalid-manifest-context',

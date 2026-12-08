@@ -15,6 +15,8 @@ import {
   checkKnowledgeGovernance,
   loadGovernanceIndexes,
 } from '../knowledge/governance.mjs';
+import { discoverFrontmatterKnowledge, matchGlobPattern } from '../knowledge/frontmatter.mjs';
+import { governanceConfiguration } from '../shared/project-manifest.mjs';
 import { buildSpecContextIndex } from './markdown-index.mjs';
 
 export async function resolveProjectContext(target, { taskType, paths = [] } = {}) {
@@ -29,7 +31,26 @@ export async function resolveProjectContext(target, { taskType, paths = [] } = {
   if (!knowledgeCheck.ok) {
     return { ...knowledgeCheck, command: 'context-resolve', status: 'blocked', activeSpecs: [], knowledge: [], loadPlan: [] };
   }
-  const loaded = await loadGovernanceIndexes(projectRoot);
+  let loaded = null;
+  let frontmatterMode = false;
+  try {
+    loaded = await loadGovernanceIndexes(projectRoot);
+  } catch (error) {
+    if (error.code === 'missing-knowledge-index' && knowledgeCheck.mode === 'frontmatter-globs') {
+      const config = await governanceConfiguration(projectRoot);
+      loaded = {
+        directories: config.directories,
+        context: config.context,
+        knowledgeRoot: safeProjectPath(projectRoot, config.directories.knowledge, 'Knowledge 目录'),
+        registry: { version: 1, entries: [] },
+        codeEntryMap: { version: 1, entries: [] },
+      };
+      frontmatterMode = true;
+    } else {
+      throw error;
+    }
+  }
+  const frontmatterKnowledge = await discoverFrontmatterKnowledge(projectRoot, loaded.directories.knowledge);
   const requestedPaths = paths.map((candidate) => {
     safeProjectPath(projectRoot, candidate, 'Context 路径');
     return candidate;
@@ -44,10 +65,15 @@ export async function resolveProjectContext(target, { taskType, paths = [] } = {
   const mappings = [...(requestedPaths.length ? pathRoutes : taskTypeRoutes)]
     .sort((left, right) => left.task_type.localeCompare(right.task_type));
   const warnings = [];
-  if (taskType && taskTypeRoutes.length === 0) {
+  const matchedFrontmatter = frontmatterKnowledge.entries.filter((entry) =>
+    !requestedPaths.length
+      ? !taskType
+      : requestedPaths.some((candidate) => entry.globs.some((pattern) => matchGlobPattern(pattern, candidate))),
+  );
+  if (taskType && taskTypeRoutes.length === 0 && !frontmatterMode) {
     warnings.push({ code: 'unknown-task-type', taskType });
   }
-  if (requestedPaths.length && pathRoutes.length === 0) {
+  if (requestedPaths.length && pathRoutes.length === 0 && matchedFrontmatter.length === 0) {
     warnings.push({ code: 'path-route-not-found', paths: requestedPaths });
   }
   if (
@@ -81,6 +107,13 @@ export async function resolveProjectContext(target, { taskType, paths = [] } = {
   const knowledge = loaded.registry.entries
     .filter((entry) => selectedIds.has(entry.id) && entry.status !== 'retired')
     .map((entry) => ({ id: entry.id, status: entry.status, path: path.posix.join(loaded.directories.knowledge, entry.path.replace(/^\.\//u, '')) }));
+  const existingKnowledgePaths = new Set(knowledge.map((entry) => entry.path));
+  for (const item of matchedFrontmatter) {
+    if (!existingKnowledgePaths.has(item.path)) {
+      existingKnowledgePaths.add(item.path);
+      knowledge.push({ id: item.id, status: 'current', path: item.path, source: 'frontmatter-globs' });
+    }
+  }
 
   const selectedRulePaths = [
     ...new Set([
