@@ -8,7 +8,6 @@ import { relativeInside, statOrNull } from '../shared/filesystem.mjs';
 import { runGitAsync as runGit } from '../shared/git.mjs';
 import { readJson, validateYamlSubset } from '../shared/structured-document.mjs';
 import {
-  MANAGED_UPDATE_DECLARATION,
   MAX_GIT_COMMAND_OUTPUT_BYTES,
   REPO_ROOT,
   REQUIRED_REPOSITORY_ENTRIES,
@@ -22,8 +21,7 @@ import {
   inspectProjectSourceLink,
   resolveHost,
   resolveProjectSourceRuntime,
-} from '../distribution/skills.mjs';
-import { readDistributionManifest, readSkillRecommendations } from '../distribution/index.mjs';
+} from '../skills/index.mjs';
 import {
   genericSecretPatterns,
   isScannableText,
@@ -272,12 +270,6 @@ export async function checkRepository({ repoRoot = REPO_ROOT, denyTerms = [], gi
   try {
     const skills = await discoverSkills({ repoRoot: root });
     for (const skill of skills) {
-      const skillMarkdown = await readFile(path.join(root, 'skills', skill.name, 'SKILL.md'), 'utf8');
-      if (!skillMarkdown.includes(MANAGED_UPDATE_DECLARATION)) {
-        errors.push({ code: 'skill-managed-update-marker-missing', name: skill.name });
-      } else {
-        checks.push({ code: 'skill-managed-update', name: skill.name, status: 'pass' });
-      }
       const evalRoot = path.join(root, 'skills', skill.name, 'evals');
       if (!(await statOrNull(evalRoot))?.isDirectory()) {
         warnings.push({ code: 'skill-evals-missing', name: skill.name });
@@ -316,47 +308,6 @@ export async function checkRepository({ repoRoot = REPO_ROOT, denyTerms = [], gi
           }
         }
       }
-    }
-    const distributionPath = path.join(root, 'distribution', 'manifest.yaml');
-    const distributionStat = await statOrNull(distributionPath);
-    if (!distributionStat) {
-      warnings.push({ code: 'distribution-manifest-missing' });
-    } else {
-      const distribution = await readDistributionManifest(root, 'distribution/manifest.yaml');
-      const mismatchStart = errors.length;
-      for (const entry of distribution.manifest.skills) {
-        const source = distribution.runtimeSkills.get(entry.name);
-        if (source.digest !== entry.version.value) {
-          errors.push({
-            code: 'distribution-source-mismatch',
-            name: entry.name,
-            declared: entry.version.value,
-            actual: source.digest,
-          });
-        }
-      }
-      checks.push({
-        code: 'distribution-manifest',
-        skills: distribution.manifest.skills.length,
-        digest: distribution.digest,
-        status: errors.length === mismatchStart ? 'pass' : 'fail',
-      });
-      const recommendations = await readSkillRecommendations(
-        root,
-        distribution,
-        'distribution/recommendations.json',
-      );
-      if (recommendations.implicit) {
-        errors.push({ code: 'skill-recommendations-missing' });
-      }
-      checks.push({
-        code: 'skill-recommendations',
-        path: recommendations.path,
-        defaultProfile: recommendations.defaultProfile,
-        profiles: recommendations.profiles.length,
-        skills: recommendations.skills.length,
-        status: recommendations.implicit ? 'fail' : 'pass',
-      });
     }
   } catch (error) {
     errors.push({ code: error.code || 'invalid-skills', message: error.message, details: error.details });
@@ -411,31 +362,44 @@ export async function checkRepository({ repoRoot = REPO_ROOT, denyTerms = [], gi
     status: dependencyDirection.errors.length === 0 ? 'pass' : 'fail',
   });
 
-  const canonicalArchiveScript = path.join(root, 'packages', 'harness', 'src', 'specflow', 'archive-receipt.mjs');
-  const skillArchiveScript = path.join(root, 'skills', 'specflow', 'scripts', 'archive-receipt.mjs');
-  const [canonicalArchiveStat, skillArchiveStat] = await Promise.all([
-    statOrNull(canonicalArchiveScript),
-    statOrNull(skillArchiveScript),
-  ]);
-  if (canonicalArchiveStat?.isFile() && skillArchiveStat?.isFile()) {
-    const [canonicalContent, skillContent] = await Promise.all([
-      readFile(canonicalArchiveScript, 'utf8'),
-      readFile(skillArchiveScript, 'utf8'),
-    ]);
-    const synced = canonicalContent === skillContent;
-    if (!synced) {
-      errors.push({
-        code: 'skill-script-sync-mismatch',
-        canonical: 'packages/harness/src/specflow/archive-receipt.mjs',
-        skillScript: 'skills/specflow/scripts/archive-receipt.mjs',
-        message: '可分发自包含脚本与权威确定性实现内容不一致',
+  const syncedScripts = [
+    [
+      'packages/harness/src/specflow/archive-receipt.mjs',
+      'skills/specflow/scripts/archive-receipt.mjs',
+    ],
+    [
+      'packages/harness/src/specflow/alignment.mjs',
+      'skills/specflow/scripts/alignment-check.mjs',
+    ],
+    [
+      'packages/harness/src/component/validate-registry.mjs',
+      'skills/project-component-governance/scripts/validate-registry.mjs',
+    ],
+  ];
+  for (const [canonicalRelative, skillRelative] of syncedScripts) {
+    const canonicalPath = path.join(root, canonicalRelative);
+    const skillPath = path.join(root, skillRelative);
+    const [canonicalStat, skillStat] = await Promise.all([statOrNull(canonicalPath), statOrNull(skillPath)]);
+    if (canonicalStat?.isFile() && skillStat?.isFile()) {
+      const [canonicalContent, skillContent] = await Promise.all([
+        readFile(canonicalPath, 'utf8'),
+        readFile(skillPath, 'utf8'),
+      ]);
+      const synced = canonicalContent === skillContent;
+      if (!synced) {
+        errors.push({
+          code: 'skill-script-sync-mismatch',
+          canonical: canonicalRelative,
+          skillScript: skillRelative,
+          message: '可拷贝自包含脚本与权威确定性实现内容不一致',
+        });
+      }
+      checks.push({
+        code: 'skill-script-sync',
+        path: skillRelative,
+        status: synced ? 'pass' : 'fail',
       });
     }
-    checks.push({
-      code: 'skill-script-sync',
-      path: 'skills/specflow/scripts/archive-receipt.mjs',
-      status: synced ? 'pass' : 'fail',
-    });
   }
 
   if (gitScope !== 'none') {

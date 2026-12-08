@@ -1,6 +1,149 @@
+#!/usr/bin/env node
+
 import { lstat, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { parseYamlSubset } from '../specflow/archive-receipt.mjs';
+import { fileURLToPath } from 'node:url';
+
+function stripInlineComment(value) {
+  let quote = null;
+  let escaped = false;
+  for (let index = 0; index < value.length; index += 1) {
+    const character = value[index];
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (character === '\\' && quote === '"') {
+      escaped = true;
+      continue;
+    }
+    if (quote) {
+      if (character === quote) quote = null;
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      quote = character;
+      continue;
+    }
+    if (character === '#' && (index === 0 || /\s/u.test(value[index - 1]))) return value.slice(0, index).trimEnd();
+  }
+  return value;
+}
+
+function parseScalar(raw, line) {
+  const value = stripInlineComment(raw.trim());
+  if (value === '') throw new Error(`缺少 YAML 标量值（第 ${line} 行）`);
+  if (value === 'null' || value === '~') return null;
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  if (value === '[]') return [];
+  if (value === '{}') return {};
+  if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/u.test(value)) return Number(value);
+  if (value.startsWith('"')) {
+    try {
+      return JSON.parse(value);
+    } catch {
+      throw new Error(`双引号字符串无效（第 ${line} 行）`);
+    }
+  }
+  if (value.startsWith("'")) {
+    if (!value.endsWith("'")) throw new Error(`单引号字符串无效（第 ${line} 行）`);
+    return value.slice(1, -1).replace(/''/gu, "'");
+  }
+  return value;
+}
+
+function tokenizeYaml(text) {
+  const tokens = [];
+  for (const [index, rawLine] of text.split(/\r?\n/u).entries()) {
+    if (!rawLine.trim() || rawLine.trimStart().startsWith('#')) continue;
+    if (rawLine.includes('\t')) throw new Error(`YAML 不允许 Tab 缩进（第 ${index + 1} 行）`);
+    const indent = rawLine.match(/^ */u)[0].length;
+    if (indent % 2 !== 0) throw new Error(`YAML 缩进必须是两个空格的倍数（第 ${index + 1} 行）`);
+    tokens.push({ indent, body: rawLine.trim(), line: index + 1 });
+  }
+  return tokens;
+}
+
+function splitMapping(body, line) {
+  const match = body.match(/^([A-Za-z0-9_-]+):(?:\s*(.*))?$/u);
+  if (!match) throw new Error(`只支持简单 Mapping Key（第 ${line} 行）`);
+  return { key: match[1], rawValue: match[2] || '' };
+}
+
+function parseYamlSubset(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    const tokens = tokenizeYaml(text);
+    if (tokens.length === 0) return {};
+    if (tokens[0].indent !== 0) throw new Error(`YAML 根级必须从零缩进开始（第 ${tokens[0].line} 行）`);
+
+    const parseBlock = (start, indent) => {
+      const token = tokens[start];
+      if (!token || token.indent !== indent) throw new Error(`YAML 缩进层级不连续（第 ${token?.line ?? 0} 行）`);
+      return token.body === '-' || token.body.startsWith('- ') ? parseSequence(start, indent) : parseMapping(start, indent);
+    };
+
+    const readMappingEntry = (target, token, rawBody, nextIndex, childIndent) => {
+      const { key, rawValue } = splitMapping(rawBody, token.line);
+      if (Object.hasOwn(target, key)) throw new Error(`YAML 包含重复 Key：${key}（第 ${token.line} 行）`);
+      if (rawValue !== '') {
+        target[key] = parseScalar(rawValue, token.line);
+        return nextIndex;
+      }
+      const next = tokens[nextIndex];
+      if (!next || next.indent <= token.indent) {
+        target[key] = null;
+        return nextIndex;
+      }
+      if (next.indent !== childIndent) throw new Error(`YAML 子级缩进不连续（第 ${next.line} 行）`);
+      const parsed = parseBlock(nextIndex, childIndent);
+      target[key] = parsed.value;
+      return parsed.next;
+    };
+
+    const parseMapping = (start, indent, initial) => {
+      const value = initial || {};
+      let index = start;
+      while (index < tokens.length && tokens[index].indent === indent && !tokens[index].body.startsWith('-')) {
+        const token = tokens[index];
+        index = readMappingEntry(value, token, token.body, index + 1, indent + 2);
+      }
+      return { value, next: index };
+    };
+
+    const parseSequence = (start, indent) => {
+      const value = [];
+      let index = start;
+      while (index < tokens.length && tokens[index].indent === indent && (tokens[index].body === '-' || tokens[index].body.startsWith('- '))) {
+        const token = tokens[index];
+        const rest = token.body.slice(1).trim();
+        index += 1;
+        if (!rest) {
+          const parsed = parseBlock(index, indent + 2);
+          value.push(parsed.value);
+          index = parsed.next;
+          continue;
+        }
+        if (/^[A-Za-z0-9_-]+:/u.test(rest)) {
+          const item = {};
+          index = readMappingEntry(item, token, rest, index, indent + 2);
+          if (index < tokens.length && tokens[index].indent === indent + 2 && !tokens[index].body.startsWith('-')) {
+            const parsed = parseMapping(index, indent + 2, item);
+            index = parsed.next;
+          }
+          value.push(item);
+        } else value.push(parseScalar(rest, token.line));
+      }
+      return { value, next: index };
+    };
+
+    const parsed = parseBlock(0, 0);
+    if (parsed.next !== tokens.length) throw new Error(`YAML 存在无法解析的剩余内容（第 ${tokens[parsed.next]?.line ?? 0} 行）`);
+    return parsed.value;
+  }
+}
 
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/u;
 const LEVELS = new Set(['page-local', 'app-shared', 'project-shared', 'project-standard']);
@@ -295,4 +438,37 @@ export async function checkComponentRegistry(projectRoot, { configPath = '.compo
     errors.push({ code: 'invalid-component-governance-contract', message: error.message });
   }
   return { ok: errors.length === 0, command: 'component-registry-check', status: errors.length ? 'fail' : warnings.length ? 'warn' : 'pass', target: root, errors, warnings, checks };
+}
+
+function parseCliArgs(argv) {
+  const options = {};
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index];
+    if (token === '--help' || token === '-h') return { help: true };
+    if (!token.startsWith('--')) throw new Error(`未知参数：${token}`);
+    const key = token.slice(2);
+    const next = argv[index + 1];
+    if (!next || next.startsWith('--')) throw new Error(`缺少 --${key} 参数值`);
+    options[key] = next;
+    index += 1;
+  }
+  return { help: false, options };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const parsed = parseCliArgs(process.argv.slice(2));
+    if (parsed.help) {
+      process.stdout.write('用法：node validate-registry.mjs [--target <project-root>] [--config <config.yaml>]\n');
+    } else {
+      const target = parsed.options.target || process.cwd();
+      const configPath = parsed.options.config || '.component-governance/config.yaml';
+      const result = await checkComponentRegistry(target, { configPath });
+      process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+      if (!result.ok) process.exitCode = 1;
+    }
+  } catch (error) {
+    process.stdout.write(`${JSON.stringify({ ok: false, error: { code: 'invalid-arguments', message: error.message } }, null, 2)}\n`);
+    process.exitCode = 2;
+  }
 }

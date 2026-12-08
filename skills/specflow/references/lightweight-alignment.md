@@ -27,8 +27,10 @@
 
 ## 确定性校验命令
 
+直接使用本 Skill 自带的零依赖单文件脚本（也可复制到目标项目 `scripts/alignment-check.mjs` 独立维护，无需依赖外部包）：
+
 ```bash
-agent-foundation specflow alignment check --target <project-root> --base <base-ref>
+node <skill-dir>/scripts/alignment-check.mjs --target <project-root> --base <base-ref>
 ```
 
 默认检查最终提交是否为纯文档对齐提交；如需仅校验当前 Spec 内容与差异关联（例如单提交合并策略），可显式附加 `--no-final-commit`。

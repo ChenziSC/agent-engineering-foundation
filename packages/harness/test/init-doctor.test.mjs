@@ -11,14 +11,11 @@ import path from 'node:path';
 import { test } from 'node:test';
 import {
   FoundationError,
+  discoverSkills,
   doctorProject,
   initProject,
-  installSkill,
-  planDistribution,
   planProjectInit,
-  planSkill,
   resolveProjectContext,
-  verifyDistribution,
 } from '../src/harness.mjs';
 import { createAdapterRegistry } from '../../../adapters/registry.mjs';
 import { stringifyYamlSubset } from '../src/specflow/archive-receipt.mjs';
@@ -31,7 +28,7 @@ test('init 创建最小 Starter，重复执行保持幂等，Doctor 通过', asy
   assert.equal(first.status, 'initialized');
   assert.ok(first.added.includes('AGENTS.md'));
   const starterInstructions = await readFile(path.join(target, 'AGENTS.md'), 'utf8');
-  assert.match(starterInstructions, /只有命中已安装 `specflow` Skill 的创建条件时才补建/u);
+  assert.match(starterInstructions, /只有命中 `specflow` 规则的创建条件时才补建/u);
   assert.doesNotMatch(starterInstructions, /执行状态和验证更新 Tasks/u);
 
   const second = await initProject(target);
@@ -65,21 +62,15 @@ test('Repository Doctor 复用治理核心支持的 YAML Knowledge 索引', asyn
   assert.ok(!doctor.errors.some(({ code }) => code === 'missing-required-file'));
 });
 
-test('Foundation 源码仓通过与采用方相同的 Doctor、Distribution 和 Host 契约', async () => {
+test('Foundation 源码仓通过 Doctor、Skill 发现与严格 Source Link 契约', async () => {
   const target = path.resolve('.');
   const doctor = await doctorProject(target);
   assert.equal(doctor.status, 'pass', JSON.stringify(doctor));
   assert.ok(doctor.checks.some(({ code }) => code === 'host-source-link'));
 
-  const distribution = await verifyDistribution({ target });
-  assert.equal(distribution.status, 'pass', JSON.stringify(distribution));
-  assert.equal(distribution.runtimeMode, 'source-link');
-  assert.equal(distribution.checks.filter(({ code }) => code === 'distribution-skill-source').length, 9);
-
-  const plan = await planDistribution({ target });
-  assert.equal(plan.status, 'planned');
-  assert.equal(plan.runtimeMode, 'source-link');
-  assert.ok(plan.items.every(({ action }) => action === 'noop'));
+  const skills = await discoverSkills({ repoRoot: target });
+  assert.equal(skills.length, 9);
+  assert.ok(skills.every((skill) => skill.ok));
 });
 
 test('init 遇到既有不同内容时整体阻断，不写入其他 Starter 文件', async () => {
@@ -139,6 +130,8 @@ test('采用方可以注入合成 Host Adapter，无需修改 Harness 核心', a
     },
   ];
   await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  await mkdir(path.join(target, '.synthetic-agent', 'skills', 'specflow'), { recursive: true });
+  await writeFile(path.join(target, '.synthetic-agent', 'skills', 'specflow', 'SKILL.md'), '# synthetic\n');
 
   const syntheticHost = {
     capability: 'host',
@@ -152,11 +145,9 @@ test('采用方可以注入合成 Host Adapter，无需修改 Harness 核心', a
   };
   const adapterRegistry = createAdapterRegistry([syntheticHost]);
 
-  const plan = await planSkill({ target, name: 'specflow', adapterRegistry });
-  assert.equal(plan.host, 'synthetic-host');
-  assert.equal(plan.target, '.synthetic-agent/skills/specflow');
-  assert.equal((await installSkill({ target, name: 'specflow', adapterRegistry })).status, 'installed');
-  assert.equal((await doctorProject(target, { adapterRegistry })).status, 'pass');
+  const passed = await doctorProject(target, { adapterRegistry });
+  assert.equal(passed.status, 'pass', JSON.stringify(passed));
+  assert.ok(passed.checks.some(({ code, name }) => code === 'project-skill' && name === 'specflow'));
   assert.equal((await doctorProject(target)).ok, false);
 });
 
@@ -209,10 +200,6 @@ test('Integration Manifest 对重复、未知和越界 Adapter 保持明确边�
       },
     },
   ]);
-  await assert.rejects(
-    planSkill({ target, name: 'specflow', adapterRegistry: escapingRegistry }),
-    (error) => error instanceof FoundationError && error.code === 'unsafe-path',
-  );
   assert.ok(
     (await doctorProject(target, { adapterRegistry: escapingRegistry })).errors.some(
       (error) => error.code === 'unsafe-path',

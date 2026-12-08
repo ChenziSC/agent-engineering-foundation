@@ -1,20 +1,12 @@
-import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FoundationError } from './errors.mjs';
 import { collectFiles, relativeInside, statOrNull } from './filesystem.mjs';
-import { readJson } from './structured-document.mjs';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 export const STARTER_ROOT = path.join(REPO_ROOT, 'starter', 'minimal');
-export const STATE_RELATIVE_PATH = path.join('.agent-foundation', 'installed-skills.json');
-export const UPDATE_GUARD_RELATIVE_PATH = path.join('.agent-foundation', 'update-guard.mjs');
-export const UPDATE_GUARD_SOURCE_RELATIVE_PATH = path.join('packages', 'harness', 'src', 'runtime', 'update-guard.mjs');
-export const MANAGED_UPDATE_MARKER = '<!-- foundation-managed-auto-update:v1 -->';
-export const MANAGED_UPDATE_DECLARATION = `${MANAGED_UPDATE_MARKER}
-执行领域步骤前，若项目根存在 \`.agent-foundation/update-guard.mjs\`，先运行 \`node .agent-foundation/update-guard.mjs --target <项目根>\`；返回 \`updated\` 时重读本文件，\`degraded\` 时报告原因码并继续使用当前版本。生产者 Source Link 不安装该 Guard。`;
 export const REQUIRED_STARTER_FILES = [
   'AGENTS.md',
   'agent-foundation.json',
@@ -35,7 +27,6 @@ export const REQUIRED_REPOSITORY_ENTRIES = new Map([
   ['starter', 'directory'],
   ['packages', 'directory'],
   ['adapters', 'directory'],
-  ['distribution', 'directory'],
 ]);
 export const REPOSITORY_IGNORED_DIRECTORIES = new Set(['.git', 'node_modules']);
 export const MAX_GIT_COMMAND_OUTPUT_BYTES = 128 * 1024 * 1024;
@@ -205,77 +196,4 @@ export async function ensureDirectories(root, directory, createdDirectories) {
       createdDirectories.push(current);
     }
   }
-}
-
-export async function digestFile(filePath) {
-  return `sha256:${createHash('sha256').update(await readFile(filePath)).digest('hex')}`;
-}
-
-export async function readFoundationVersion(repoRoot = REPO_ROOT) {
-  const packageJson = await readJson(path.join(repoRoot, 'package.json'), 'Foundation Package');
-  if (typeof packageJson.version !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(packageJson.version)) {
-    throw new FoundationError('invalid-foundation-version', 'Foundation Package 必须声明有效版本');
-  }
-  return packageJson.version;
-}
-
-export function parseComparableSemver(value) {
-  if (typeof value !== 'string') return null;
-  const match = value.match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/u);
-  if (!match) return null;
-  return {
-    core: match.slice(1, 4).map((part) => BigInt(part)),
-    prerelease: match[4] === undefined ? null : match[4].split('.'),
-  };
-}
-
-export function comparePrereleaseIdentifiers(left, right) {
-  if (left === right) return 0;
-  const leftNumeric = /^\d+$/u.test(left);
-  const rightNumeric = /^\d+$/u.test(right);
-  if (leftNumeric && rightNumeric) {
-    const leftValue = BigInt(left);
-    const rightValue = BigInt(right);
-    return leftValue < rightValue ? -1 : 1;
-  }
-  if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1;
-  return left < right ? -1 : 1;
-}
-
-export function compareSemver(left, right) {
-  const parsedLeft = parseComparableSemver(left);
-  const parsedRight = parseComparableSemver(right);
-  if (!parsedLeft || !parsedRight) return null;
-  for (let index = 0; index < parsedLeft.core.length; index += 1) {
-    if (parsedLeft.core[index] === parsedRight.core[index]) continue;
-    return parsedLeft.core[index] < parsedRight.core[index] ? -1 : 1;
-  }
-  if (parsedLeft.prerelease === null || parsedRight.prerelease === null) {
-    if (parsedLeft.prerelease === parsedRight.prerelease) return 0;
-    return parsedLeft.prerelease === null ? 1 : -1;
-  }
-  const length = Math.max(parsedLeft.prerelease.length, parsedRight.prerelease.length);
-  for (let index = 0; index < length; index += 1) {
-    const leftIdentifier = parsedLeft.prerelease[index];
-    const rightIdentifier = parsedRight.prerelease[index];
-    if (leftIdentifier === undefined || rightIdentifier === undefined) {
-      if (leftIdentifier === rightIdentifier) return 0;
-      return leftIdentifier === undefined ? -1 : 1;
-    }
-    const comparison = comparePrereleaseIdentifiers(leftIdentifier, rightIdentifier);
-    if (comparison !== 0) return comparison;
-  }
-  return 0;
-}
-
-export function assertExactObjectKeys(value, expected, label, code = 'invalid-contract') {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new FoundationError(code, `${label}必须是对象`);
-  }
-  const actual = Object.keys(value).sort();
-  const wanted = [...expected].sort();
-  if (actual.length !== wanted.length || actual.some((key, index) => key !== wanted[index])) {
-    throw new FoundationError(code, `${label}字段与契约不一致`, { actual, expected: wanted });
-  }
-  return value;
 }

@@ -19,39 +19,15 @@
     "governance",
     "specflow"
   ],
-  "private": false,
+  "private": true,
   "type": "module",
-  "bin": {
-    "agent-foundation": "packages/harness/bin/agent-foundation.mjs"
-  },
-  "files": [
-    "Install.md",
-    "adapters/**/*.mjs",
-    "distribution/manifest.yaml",
-    "distribution/recommendations.json",
-    "frameworks/*/scripts/**/*.mjs",
-    "packages/harness/bin",
-    "packages/harness/src",
-    "skills/*/SKILL.md",
-    "skills/*/agents/**",
-    "skills/*/assets/**",
-    "skills/*/references/**",
-    "skills/*/scripts/**",
-    "starter/minimal"
-  ],
   "engines": {
     "node": ">=20"
-  },
-  "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org/",
-    "provenance": true
   },
   "scripts": {
     "harness": "node packages/harness/bin/agent-foundation.mjs",
     "check": "node packages/harness/bin/agent-foundation.mjs repository check",
     "test": "node --test packages/harness/test/*.test.mjs skills/*/tests/*.test.mjs frameworks/*/tests/*.test.mjs",
-    "test:scale": "node --test packages/harness/scale/*.test.mjs",
-    "release:pack": "node packages/harness/bin/build-release-package.mjs"
+    "test:scale": "node --test packages/harness/scale/*.test.mjs"
   }
 }

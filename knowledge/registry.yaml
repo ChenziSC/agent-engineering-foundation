@@ -6,6 +6,7 @@ entries:
     status: "current"
     scope:
       - "README.md"
+      - "Install.md"
       - "docs/"
       - "frameworks/"
       - "skills/"
@@ -14,7 +15,6 @@ entries:
       - "starter/"
       - "packages/"
       - "adapters/"
-      - "distribution/"
     topics:
       - "repository-positioning"
       - "agent-harness"
@@ -27,11 +27,11 @@ entries:
       - "specs/2026-08-05-self-hosted-agent-governance/spec.md"
     source_evidence:
       - path: "AGENTS.md"
-        digest: "sha256:96a400cd0faba454eb33bdc658595dbdf45cbd98b758aa4cc33c30c74b488e2d"
+        digest: "sha256:d7ba1980f577e00b9f4753ead3ca5065462896444cbb4894f536511ac02f9550"
       - path: "README.md"
-        digest: "sha256:0f7d9e0a4b87cc836c0045fcd5c3545a9635bced70435554da5ba17c6a02782f"
+        digest: "sha256:4d87b2a3cfc960abb9d06ea94a2915d80c7f2a13e194d9666f9747c89eccb2e3"
       - path: "packages/harness/README.md"
-        digest: "sha256:1b7b191a8a0cf217a95b68ae9cd4f181191c6a62e00e384c5f38e334152f5125"
+        digest: "sha256:a18c627475fd72664fbf0f3311ad0d2e7f00efbbb1f9790cf24adb0c54a6660f"
       - path: "specs/2026-08-05-self-hosted-agent-governance/spec.md"
         digest: "sha256:3b103a2a88c45ad4789d0b20b56064d27fa7aed69035503619e07010b95e9039"
     refresh_triggers:
@@ -45,10 +45,10 @@ entries:
     status_reason: null
     superseded_by: null
     last_projection:
-      spec_id: "2026-12-08-docs-dedup-and-harness-cleanup"
+      spec_id: "2026-12-08-self-contained-adoption-and-npm-retirement"
       action: "update"
       reviewed_at: "2026-12-08"
-      decision_digest: "sha256:a85f00b83a3e93b9b53b4aace0e9b23a94f2adaafdb19a2c91ebf2ac71df08f2"
+      decision_digest: "sha256:10b77001d7280eb916b6161db0638751d14c41752e170b7ebc39608849ca3330"
   - id: "deterministic-core-boundary"
     title: "能力准入、宿主边界与确定性代码依赖"
     path: "./deterministic-core-boundary.md"
@@ -58,7 +58,6 @@ entries:
       - "skills/"
       - "packages/"
       - "adapters/"
-      - "distribution/"
     topics:
       - "deterministic-core"
       - "capability-admission"
@@ -68,18 +67,15 @@ entries:
     last_reviewed_at: "2026-12-08"
     authoritative_sources:
       - "AGENTS.md"
-      - "blueprints/skill-runtime/README.md"
-      - "distribution/README.md"
+      - "Install.md"
       - "packages/harness/README.md"
     source_evidence:
       - path: "AGENTS.md"
-        digest: "sha256:96a400cd0faba454eb33bdc658595dbdf45cbd98b758aa4cc33c30c74b488e2d"
-      - path: "blueprints/skill-runtime/README.md"
-        digest: "sha256:f7a440a019ff8fc23a16e2a8c3f21746fcb08a72736f9ee9ae07da41a2df32ae"
-      - path: "distribution/README.md"
-        digest: "sha256:7bff6aaabb406de4ff405dd736449a0f8183333cfad6a45decc46c07dd69cdcd"
+        digest: "sha256:d7ba1980f577e00b9f4753ead3ca5065462896444cbb4894f536511ac02f9550"
+      - path: "Install.md"
+        digest: "sha256:d5209c95b49cf036a94a36d361e9de038151a0ff4640255ba3c070962261954e"
       - path: "packages/harness/README.md"
-        digest: "sha256:1b7b191a8a0cf217a95b68ae9cd4f181191c6a62e00e384c5f38e334152f5125"
+        digest: "sha256:a18c627475fd72664fbf0f3311ad0d2e7f00efbbb1f9790cf24adb0c54a6660f"
     refresh_triggers:
       - "主流 Agent Host 原生能力边界变化"
       - "Harness、Framework、Skill、Package 或 Adapter 依赖方向变化"
@@ -91,10 +87,10 @@ entries:
     status_reason: null
     superseded_by: null
     last_projection:
-      spec_id: "2026-12-08-docs-dedup-and-harness-cleanup"
-      action: "still-valid"
+      spec_id: "2026-12-08-self-contained-adoption-and-npm-retirement"
+      action: "update"
       reviewed_at: "2026-12-08"
-      decision_digest: "sha256:5b4ad79443554b473b887005fa09d53121bcbdbb0032eb803ac6efb0f02fc225"
+      decision_digest: "sha256:0ecbb23335625934618bd0535561e5249a0876bae3b430875d2bb0c4e044408a"
   - id: "self-hosted-governance"
     title: "仓库自举治理"
     path: "./self-hosted-governance.md"
@@ -102,10 +98,8 @@ entries:
     scope:
       - "AGENTS.md"
       - "agent-foundation.json"
-      - ".agent-foundation/"
       - ".agents/"
       - ".github/workflows/"
-      - "distribution/"
       - "specs/"
       - "knowledge/"
       - "skills/specflow/"
@@ -121,25 +115,22 @@ entries:
       - "packages/harness/src/specflow/archive-receipt.mjs"
       - "skills/specflow/scripts/archive-receipt.mjs"
       - "agent-foundation.json"
-      - "distribution/manifest.yaml"
       - ".github/workflows/quality.yml"
     source_evidence:
       - path: "AGENTS.md"
-        digest: "sha256:96a400cd0faba454eb33bdc658595dbdf45cbd98b758aa4cc33c30c74b488e2d"
+        digest: "sha256:d7ba1980f577e00b9f4753ead3ca5065462896444cbb4894f536511ac02f9550"
       - path: "specs/README.md"
         digest: "sha256:2734695635bea8fc06acdec6942307835b9ea9c2115e306b43b1a2ca18e381a5"
       - path: "skills/specflow/SKILL.md"
-        digest: "sha256:a2c3fb21e2402423488f7e40a2f455f903270f693b917478a3f66c474973e343"
+        digest: "sha256:a7e3023940538ab5cfea312b6390df79ec347bad6b788fc00662bd35fef69582"
       - path: "packages/harness/src/specflow/archive-receipt.mjs"
         digest: "sha256:b720016ba682aa6a192ab3dbe6a4fc082d4344d9d27413ef7651ca78b8221103"
       - path: "skills/specflow/scripts/archive-receipt.mjs"
         digest: "sha256:b720016ba682aa6a192ab3dbe6a4fc082d4344d9d27413ef7651ca78b8221103"
       - path: "agent-foundation.json"
         digest: "sha256:af758326649a79910904dce1397cc9b37652e65304c3775a136c27279ee19e72"
-      - path: "distribution/manifest.yaml"
-        digest: "sha256:b2f46e951938e82716c96c89526dfb10198288504c5178ec4736884b43f31d99"
       - path: ".github/workflows/quality.yml"
-        digest: "sha256:f3eb7e0ea6c536d7215a545849c8dd8a0a5d412d510ccaff29af7a59f3cab473"
+        digest: "sha256:c7b6f25b48d92cfec41414cb5d67d656706ce505612a2e946ad0075c5119107e"
     refresh_triggers:
       - "Specflow 生命周期或产物职责变化"
       - "Knowledge 准入或投影规则变化"
@@ -151,10 +142,10 @@ entries:
     status_reason: null
     superseded_by: null
     last_projection:
-      spec_id: "2026-12-08-docs-dedup-and-harness-cleanup"
+      spec_id: "2026-12-08-self-contained-adoption-and-npm-retirement"
       action: "update"
       reviewed_at: "2026-12-08"
-      decision_digest: "sha256:20748719f5e27ce7654807d7dea34ed9759051a4c3a40471b545e894fbf84715"
+      decision_digest: "sha256:48b68972dff253c0a6c66690a52696d6c928e2ed69dedb8afb3ca6842c383596"
   - id: "public-generalization-policy"
     title: "通用能力的公开与脱敏复用"
     path: "./public-generalization-policy.md"
@@ -179,9 +170,9 @@ entries:
       - "docs/公开内容来源说明.md"
     source_evidence:
       - path: "AGENTS.md"
-        digest: "sha256:96a400cd0faba454eb33bdc658595dbdf45cbd98b758aa4cc33c30c74b488e2d"
+        digest: "sha256:d7ba1980f577e00b9f4753ead3ca5065462896444cbb4894f536511ac02f9550"
       - path: "docs/公开发布检查清单.md"
-        digest: "sha256:81c231f78fb99c459e9c0f257d1afb8e3bd4b3136d7878f9e08285b0bb28d6a3"
+        digest: "sha256:c6c989f00e5c00e3a7d65dff3e37c7dcd0e5c8463853322bd3a22ca7bea2d123"
       - path: "docs/公开内容来源说明.md"
         digest: "sha256:b2ef92b510389220a65544b92fbc55d0e8befd2bc52736e5705326831378d595"
     refresh_triggers:
@@ -195,7 +186,7 @@ entries:
     status_reason: null
     superseded_by: null
     last_projection:
-      spec_id: "2026-12-08-docs-dedup-and-harness-cleanup"
-      action: "still-valid"
+      spec_id: "2026-12-08-self-contained-adoption-and-npm-retirement"
+      action: "update"
       reviewed_at: "2026-12-08"
-      decision_digest: "sha256:1cf0edbdf361928fea9af0ae6d4be24b334f9f778c46a51f5b9a17f24a0102af"
+      decision_digest: "sha256:9a34ba781eba4c47dd81ec9bf8ea334bef7e9c3737d8fb9981a57d05038677dc"

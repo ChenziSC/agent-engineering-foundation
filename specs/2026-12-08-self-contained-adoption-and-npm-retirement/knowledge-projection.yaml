@@ -1,0 +1,40 @@
+impact: "reviewed"
+decisions:
+  - action: "update"
+    knowledge_id: "repository-positioning"
+    target_knowledge_id: null
+    reason: "仓库定位收口为纯 GitHub 源仓库与可拷贝自持积木库，下线 npm 发行包、自动更新 Guard 与消费端受管副本升级体系，转向面向 Coding Agent 的 L1/L2/L3 分档本地化改造指南。"
+    evidence_refs:
+      - "AGENTS.md"
+      - "Install.md"
+      - "README.md"
+      - "package.json"
+      - "knowledge/repository-positioning.md"
+  - action: "update"
+    knowledge_id: "deterministic-core-boundary"
+    target_knowledge_id: null
+    reason: "移除 distribution/ 与自动更新 Guard，将 Harness 的 distribution/ 精简为只读 src/skills/，并将 alignment-check.mjs 与 validate-registry.mjs 同步纳入零依赖单文件 skill-script-sync 门禁。"
+    evidence_refs:
+      - "AGENTS.md"
+      - "Install.md"
+      - "packages/harness/README.md"
+      - "packages/harness/src/skills/index.mjs"
+      - "knowledge/deterministic-core-boundary.md"
+  - action: "update"
+    knowledge_id: "self-hosted-governance"
+    target_knowledge_id: null
+    reason: "移除本仓 CI 中的 distribution verify 与 npm 发布流程，清理全部 SKILL.md 顶部的自动更新声明，并同步本仓三个自包含 Skill 脚本校验与 Doctor 的项目 Skill 副本警告。"
+    evidence_refs:
+      - "AGENTS.md"
+      - ".github/workflows/quality.yml"
+      - "skills/specflow/SKILL.md"
+      - "knowledge/code-entry-map.yaml"
+      - "knowledge/self-hosted-governance.md"
+  - action: "update"
+    knowledge_id: "public-generalization-policy"
+    target_knowledge_id: null
+    reason: "同步公开发布检查清单：本仓保持纯 GitHub 公开仓库交付，package.json 设为 private: true，不再维护 npm Registry 发布项。"
+    evidence_refs:
+      - "AGENTS.md"
+      - "docs/公开发布检查清单.md"
+      - "knowledge/public-generalization-policy.md"

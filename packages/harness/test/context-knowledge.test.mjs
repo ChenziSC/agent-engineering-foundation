@@ -10,7 +10,6 @@ import path from 'node:path';
 import { test } from 'node:test';
 import {
   FoundationError,
-  applyDistribution,
   applyKnowledgeProjection,
   checkKnowledgeGovernance,
   checkSpecflowGovernance,
@@ -18,7 +17,6 @@ import {
   initProject,
   planKnowledgeProjection,
   resolveProjectContext,
-  verifyDistribution,
   verifyKnowledgeProjection,
 } from '../src/harness.mjs';
 import { stringifyYamlSubset } from '../src/specflow/archive-receipt.mjs';
@@ -412,8 +410,6 @@ test('成熟项目夹具端到端覆盖嵌套规则、多 Active Spec、Section 
   await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 
   assert.equal((await checkSpecflowGovernance(target)).status, 'pass');
-  assert.equal((await applyDistribution({ target, profile: 'core' })).status, 'applied');
-  assert.equal((await verifyDistribution({ target })).status, 'pass');
 
   const context = await resolveProjectContext(target, {
     taskType: '未登记的自然语言描述',
