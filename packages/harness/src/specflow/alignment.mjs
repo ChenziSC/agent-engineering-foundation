@@ -1,5 +1,5 @@
-import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { runGitSync, tryReadGitFileSync as tryReadGitFile } from '../shared/git.mjs';
 import { canonicalJson } from './archive-receipt.mjs';
 
 const SPEC_PATH_PATTERN = /^specs\/([^/]+)\/spec\.md$/u;
@@ -27,26 +27,6 @@ const REQUIRED_SECTION_GROUPS = [
   { id: 'acceptance', headings: ['Acceptance', '完成条件', '验收条件'] },
   { id: 'knowledge-impact', headings: ['Knowledge Impact', '知识影响'] },
 ];
-
-function runGitSync(repositoryRoot, args) {
-  return execFileSync('git', args, {
-    cwd: repositoryRoot,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  }).trim();
-}
-
-function tryReadGitFile(repositoryRoot, revision, filePath) {
-  try {
-    return execFileSync('git', ['show', `${revision}:${filePath}`], {
-      cwd: repositoryRoot,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
-  } catch {
-    return null;
-  }
-}
 
 function splitNonEmptyLines(value) {
   return value ? value.split(/\r?\n/u).filter(Boolean) : [];

@@ -18,6 +18,7 @@ entries:
     start_paths:
       - "skills/"
       - "frameworks/skill-eval/README.md"
+      - "frameworks/skill-eval/scripts/"
       - "templates/skill-eval/"
     module_rules:
       - "AGENTS.md"
@@ -71,6 +72,8 @@ entries:
     start_paths:
       - "skills/specflow/"
       - "blueprints/specflow/"
+      - "packages/harness/src/specflow/"
+      - "packages/harness/src/knowledge/"
       - "specs/"
       - "knowledge/"
     module_rules:
@@ -99,7 +102,8 @@ entries:
       - "knowledge/public-generalization-policy.md"
       - "docs/公开发布检查清单.md"
       - "docs/公开内容来源说明.md"
-      - "packages/harness/src/harness.mjs"
+      - "packages/harness/src/repository/check.mjs"
+      - "packages/harness/src/repository/sensitive-scan.mjs"
       - ".github/workflows/quality.yml"
     module_rules:
       - "AGENTS.md"

@@ -1,9 +1,9 @@
-import { spawnSync } from 'node:child_process';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { defaultAdapterRegistry } from '../../../../adapters/registry.mjs';
 import { FoundationError } from '../shared/errors.mjs';
 import { assertNoSymlinkSegments, digestTree, relativeInside, statOrNull } from '../shared/filesystem.mjs';
+import { isGitIgnoredAndTrackedSync as isIgnoredAndTrackedInGit } from '../shared/git.mjs';
 import { REPO_ROOT, REQUIRED_STARTER_FILES, assertSimpleName } from '../shared/constants.mjs';
 import { readProjectManifest } from '../shared/project-manifest.mjs';
 import { checkComponentRegistry } from '../component/validate-registry.mjs';
@@ -79,21 +79,6 @@ async function scanDeprecatedGovernanceReferences(projectRoot, deprecatedReferen
     }
   }
   return { scannedFiles: targets.length, hits };
-}
-
-function isIgnoredAndTrackedInGit(projectRoot, relativePath) {
-  const ignored = spawnSync('git', ['check-ignore', '--no-index', '-q', '--', relativePath], {
-    cwd: projectRoot,
-    encoding: 'utf8',
-    stdio: ['ignore', 'ignore', 'ignore'],
-  });
-  if (ignored.status !== 0) return false;
-  const tracked = spawnSync('git', ['ls-files', '--', relativePath], {
-    cwd: projectRoot,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  });
-  return tracked.status === 0 && tracked.stdout.trim().length > 0;
 }
 
 export async function doctorProject(target, { adapterRegistry = defaultAdapterRegistry } = {}) {

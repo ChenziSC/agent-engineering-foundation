@@ -31,7 +31,7 @@ test('Harness 聚合入口复用唯一 FoundationError 实现', () => {
 });
 
 test('共享模块保持向下依赖，不反向导入 Harness 或领域目录', async () => {
-  for (const name of ['errors.mjs', 'filesystem.mjs', 'structured-document.mjs', 'constants.mjs', 'project-manifest.mjs']) {
+  for (const name of ['errors.mjs', 'filesystem.mjs', 'git.mjs', 'structured-document.mjs', 'constants.mjs', 'project-manifest.mjs']) {
     const source = await readFile(new URL(`../src/shared/${name}`, import.meta.url), 'utf8');
     assert.doesNotMatch(source, /(?:harness\.mjs|adapters\/|frameworks\/|skills\/)/u, name);
   }

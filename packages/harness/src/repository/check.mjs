@@ -1,4 +1,3 @@
-import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { lstat, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -6,6 +5,7 @@ import { defaultAdapterRegistry } from '../../../../adapters/registry.mjs';
 import { buildEvalRun } from '../../../../frameworks/skill-eval/scripts/eval-runner.mjs';
 import { FoundationError } from '../shared/errors.mjs';
 import { relativeInside, statOrNull } from '../shared/filesystem.mjs';
+import { runGitAsync as runGit } from '../shared/git.mjs';
 import { readJson, validateYamlSubset } from '../shared/structured-document.mjs';
 import {
   MANAGED_UPDATE_DECLARATION,
@@ -32,47 +32,6 @@ import {
   scanSensitiveText,
 } from './sensitive-scan.mjs';
 import { checkDependencyDirection } from './dependency-direction.mjs';
-
-async function runGit(root, args, { input, maxOutputBytes = MAX_GIT_COMMAND_OUTPUT_BYTES } = {}) {
-  return new Promise((resolve, reject) => {
-    const child = spawn('git', ['-C', root, ...args], { stdio: ['pipe', 'pipe', 'pipe'] });
-    const stdout = [];
-    const stderr = [];
-    let outputBytes = 0;
-    let overflowed = false;
-    const collect = (chunks, chunk) => {
-      outputBytes += chunk.length;
-      if (outputBytes > maxOutputBytes) {
-        overflowed = true;
-        child.kill();
-        return;
-      }
-      chunks.push(chunk);
-    };
-    child.stdout.on('data', (chunk) => collect(stdout, chunk));
-    child.stderr.on('data', (chunk) => collect(stderr, chunk));
-    child.on('error', (error) => reject(new FoundationError('git-scan-failed', '无法启动 Git 扫描', { reason: error.message })));
-    child.on('close', (code) => {
-      if (overflowed) {
-        reject(new FoundationError('git-scan-too-large', 'Git 扫描命令输出超过安全上限'));
-        return;
-      }
-      const result = { stdout: Buffer.concat(stdout), stderr: Buffer.concat(stderr) };
-      if (code !== 0) {
-        reject(
-          new FoundationError('git-scan-failed', 'Git 扫描命令执行失败', {
-            args,
-            exitCode: code,
-            stderr: result.stderr.toString('utf8').trim().slice(0, 500),
-          }),
-        );
-        return;
-      }
-      resolve(result);
-    });
-    child.stdin.end(input);
-  });
-}
 
 function addGitObject(objects, oid, scope, objectPath) {
   if (!/^[0-9a-f]{40,64}$/u.test(oid)) return;
