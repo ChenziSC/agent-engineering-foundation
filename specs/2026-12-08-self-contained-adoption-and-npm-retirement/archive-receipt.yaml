@@ -1,0 +1,99 @@
+schema_version: 1
+receipt_id: "2026-12-08-self-contained-adoption-and-npm-retirement:first-terminal"
+spec_id: "2026-12-08-self-contained-adoption-and-npm-retirement"
+created_at: "2026-12-08T17:26:00Z"
+transition:
+  from: "in-progress"
+  to: "archived"
+authorization:
+  confirmed: true
+  confirmed_at: "2026-12-08T17:26:00Z"
+  authority: "maintainer"
+  evidence_ref: "conversation:2026-12-08:archive-and-merge-self-contained-adoption"
+snapshot:
+  source_revision: "05512f69decee6c230981ac69f641e0eb563fa12"
+  base_revision: "0bf2c724e073adc9e4293fa4f5e7e8c23c137d6b"
+  change:
+    algorithm: "sha256"
+    scope: "merge-candidate"
+    digest: "sha256:fbc2a6e5c853eaf780e3c7e782ee5d3625dec891fa97740c99bb9983f8f13b97"
+    excludes:
+      - "specs/2026-12-08-self-contained-adoption-and-npm-retirement"
+  artifacts:
+    - role: "spec"
+      path: "./spec.md"
+      digest: "sha256:f009054620c99c7099f546d48581efbbce686941270e9d6bdbb35f243092b8f1"
+    - role: "plan"
+      path: "./plan.md"
+      digest: "sha256:74c9ed76a78fd24b2a631a6f406ec3828d444bf4cc7bf47b0b769f72815fe577"
+    - role: "tasks"
+      path: "./tasks.md"
+      digest: "sha256:66efc96d2037f9339c9d570185f7abb68ee6755bdc5f9491b8f029769a5691c6"
+validation:
+  result: "pass"
+  completed_conditions:
+    - "AC-001"
+    - "AC-002"
+    - "AC-003"
+    - "AC-004"
+    - "AC-005"
+  unresolved_blockers: []
+  evidence_refs:
+    - "commit:05512f69decee6c230981ac69f641e0eb563fa12"
+    - "gate:work:sha256:cc8844e5d4e028146166124f0fe6d05b1627b0e55a8f10d80a0508f8f4cf167a"
+    - "snapshot:sha256:fbc2a6e5c853eaf780e3c7e782ee5d3625dec891fa97740c99bb9983f8f13b97"
+    - "test:npm-test-115-pass"
+    - "test:npm-run-test-scale-2-pass"
+    - "check:repository-check-pass"
+    - "check:knowledge-projection-verified"
+    - "check:git-diff-check"
+knowledge_projection:
+  impact: "reviewed"
+  decisions:
+    - action: "update"
+      knowledge_id: "repository-positioning"
+      target_knowledge_id: null
+      reason: "仓库定位收口为纯 GitHub 源仓库与可拷贝自持积木库，下线 npm 发行包、自动更新 Guard 与消费端受管副本升级体系，转向面向 Coding Agent 的 L1/L2/L3 分档本地化改造指南。"
+      evidence_refs:
+        - "AGENTS.md"
+        - "Install.md"
+        - "README.md"
+        - "package.json"
+        - "knowledge/repository-positioning.md"
+    - action: "update"
+      knowledge_id: "deterministic-core-boundary"
+      target_knowledge_id: null
+      reason: "移除 distribution/ 与自动更新 Guard，将 Harness 的 distribution/ 精简为只读 src/skills/，并将 alignment-check.mjs 与 validate-registry.mjs 同步纳入零依赖单文件 skill-script-sync 门禁。"
+      evidence_refs:
+        - "AGENTS.md"
+        - "Install.md"
+        - "packages/harness/README.md"
+        - "packages/harness/src/skills/index.mjs"
+        - "knowledge/deterministic-core-boundary.md"
+    - action: "update"
+      knowledge_id: "self-hosted-governance"
+      target_knowledge_id: null
+      reason: "移除本仓 CI 中的 distribution verify 与 npm 发布流程，清理全部 SKILL.md 顶部的自动更新声明，并同步本仓三个自包含 Skill 脚本校验与 Doctor 的项目 Skill 副本警告。"
+      evidence_refs:
+        - "AGENTS.md"
+        - ".github/workflows/quality.yml"
+        - "skills/specflow/SKILL.md"
+        - "knowledge/code-entry-map.yaml"
+        - "knowledge/self-hosted-governance.md"
+    - action: "update"
+      knowledge_id: "public-generalization-policy"
+      target_knowledge_id: null
+      reason: "同步公开发布检查清单：本仓保持纯 GitHub 公开仓库交付，package.json 设为 private: true，不再维护 npm Registry 发布项。"
+      evidence_refs:
+        - "AGENTS.md"
+        - "docs/公开发布检查清单.md"
+        - "knowledge/public-generalization-policy.md"
+relations_snapshot:
+  parent: null
+  children: []
+  supersedes: []
+  superseded_by: null
+integrity:
+  algorithm: "sha256"
+  canonicalization: "canonical-json-v1"
+  payload_digest: "sha256:e4931315cf15c5fc3ad9bb2af42a50890d7424373878365bfd3d6dd18f8b6f4d"
