@@ -81,9 +81,9 @@ Skill 只编排公开入口或携带真正自包含的脚本
 | `skills/` | 领域触发、步骤、停止条件、References、Assets、Evals；必要时自包含脚本 | 被 Package 当作共享库、未声明仓外私有依赖 |
 | `distribution/` | 发布白名单、源目录和内容摘要 | Skill Runtime、权限模型、宿主 Capability 协商 |
 
-当前已存在的 `packages/** → skills/**` 导入属于待迁移债务，不得新增。迁移顺序是先把共享 Parser、Validator 或事务原语移到稳定所有者，再保留必要的 Skill 薄入口，最后增加静态依赖门禁。
+共享的 Specflow 归档/生命周期校验与组件 Registry 校验实现已迁移至 `packages/harness/src/specflow/archive-receipt.mjs` 与 `packages/harness/src/component/validate-registry.mjs`。其中 `skills/specflow/scripts/archive-receipt.mjs` 保留与权威实现字节一致的可分发自包含副本并由 `repository check` 的 `skill-script-sync` 校验防漂移，避免消费项目在仅使用 `npm exec` 接入时因缺少 `packages/` 相对路径而无法离线执行；`skills/project-component-governance/scripts/validate-registry.mjs` 保留薄入口，消费项目通过 `agent-foundation component check` 执行。`repository check` 中的 `dependency-direction` 静态门禁会对 `packages/`、`adapters/`、`frameworks/` 任何指向 `skills/` 的导入失败关闭，阻止反向依赖回潮。
 
-Harness 内已有多个真实消费者的统一错误、项目内路径与 Symlink 安全、稳定文件树摘要和 JSON/YAML 子集解析由 `packages/harness/src/shared/` 持有；共享模块不反向导入 Harness 聚合入口、Adapter、Framework 或 Skill。`harness.mjs` 继续作为兼容聚合入口，模块抽取不能要求采用方改写公共导入路径。
+Harness 按领域拆分为 `src/shared/`、`src/init/`、`src/specflow/`、`src/knowledge/`、`src/context/`、`src/change-gate/`、`src/distribution/`、`src/doctor/`、`src/component/` 和 `src/repository/`；`src/shared/` 不反向导入领域模块、`harness.mjs`、Adapter、Framework 或 Skill，`harness.mjs` 保留为薄兼容聚合入口，不要求采用方改写公共导入路径。
 
 不可变包构建属于 `packages/` 的确定性边界：它只在具有公共元数据的干净 Git Commit 上调用标准 `npm pack`，计算并持久化 Source Revision、文件大小、目标 Registry 和摘要，且拒绝覆盖既有 Release Manifest。Tag 创建、Registry 上传、Provenance、权限与发布授权仍属于外部交付系统和维护者职责，不能下沉为构建器的隐式副作用。
 

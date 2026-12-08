@@ -1,0 +1,94 @@
+schema_version: 1
+receipt_id: "2026-12-03-harness-domain-modularization:first-terminal"
+spec_id: "2026-12-03-harness-domain-modularization"
+created_at: "2026-12-03T10:00:00Z"
+transition:
+  from: "in-progress"
+  to: "archived"
+authorization:
+  confirmed: true
+  confirmed_at: "2026-12-03T10:00:00Z"
+  authority: "maintainer"
+  evidence_ref: "conversation:2026-12-03:archive-and-commit-phase-1"
+snapshot:
+  source_revision: "6adac455ccc2d93da6e947562bead679a0e791f8"
+  base_revision: "5e60a057a05b8bf919878f3ee0fd1372c3e33ce6"
+  change:
+    algorithm: "sha256"
+    scope: "merge-candidate"
+    digest: "sha256:6962b9bbedf578849a653af7501956c7b91333e93121bcb0809cf67181ff6ea8"
+    excludes:
+      - "specs/2026-12-03-harness-domain-modularization"
+  artifacts:
+    - role: "spec"
+      path: "./spec.md"
+      digest: "sha256:08cb73f4713e3c4c2125b607cb62b73a87c45e06f07749dfa51f08d9bbc17dec"
+    - role: "plan"
+      path: "./plan.md"
+      digest: "sha256:02dc840781447eb45022999ebb9f4c613f2c943514f0243642a04eede5822938"
+    - role: "tasks"
+      path: "./tasks.md"
+      digest: "sha256:8e64336d686a6bb41bbe0c2fbcb110f29febf827583f31249d65241d0c784f92"
+validation:
+  result: "pass"
+  completed_conditions:
+    - "AC-001"
+    - "AC-002"
+    - "AC-003"
+    - "AC-004"
+    - "AC-005"
+  unresolved_blockers: []
+  evidence_refs:
+    - "commit:6adac455ccc2d93da6e947562bead679a0e791f8"
+    - "gate:work:sha256:a7beec4233c70cc009d0cc70224ed4abbb98a1fe5d40d707c1564d1b3f66fa57"
+    - "snapshot:sha256:6962b9bbedf578849a653af7501956c7b91333e93121bcb0809cf67181ff6ea8"
+    - "test:npm-test-132-pass"
+    - "test:npm-run-test-scale-2-pass"
+    - "check:repository-check-pass"
+    - "check:knowledge-projection-verified"
+    - "check:git-diff-check"
+knowledge_projection:
+  impact: "reviewed"
+  decisions:
+    - action: "update"
+      knowledge_id: "deterministic-core-boundary"
+      target_knowledge_id: null
+      reason: "packages/** -> skills/** 反向依赖已清偿，Harness 按领域完成拆分，repository check 新增 dependency-direction 与 skill-script-sync 静态门禁。"
+      evidence_refs:
+        - "packages/harness/src/repository/dependency-direction.mjs"
+        - "packages/harness/src/repository/check.mjs"
+        - "packages/harness/src/specflow/archive-receipt.mjs"
+        - "packages/harness/src/component/validate-registry.mjs"
+        - "packages/harness/README.md"
+        - "knowledge/deterministic-core-boundary.md"
+    - action: "update"
+      knowledge_id: "self-hosted-governance"
+      target_knowledge_id: null
+      reason: "Specflow 确定性归档与生命周期脚本权威所有者迁移至 packages/harness/src/specflow/archive-receipt.mjs，Skill 侧保留经字节一致性校验的自包含分发副本。"
+      evidence_refs:
+        - "packages/harness/src/specflow/archive-receipt.mjs"
+        - "skills/specflow/scripts/archive-receipt.mjs"
+        - "knowledge/self-hosted-governance.md"
+    - action: "still-valid"
+      knowledge_id: "repository-positioning"
+      target_knowledge_id: null
+      reason: "本次仅重组 Harness 内部领域模块并增加静态依赖方向门禁，不改变仓库定位、使用方与对外交付契约。"
+      evidence_refs:
+        - "packages/harness/README.md"
+        - "knowledge/repository-positioning.md"
+    - action: "still-valid"
+      knowledge_id: "public-generalization-policy"
+      target_knowledge_id: null
+      reason: "全部新增和调整代码、文档与合成测试均为公开通用实现，不含私有组织或内部系统信息。"
+      evidence_refs:
+        - "packages/harness/src/"
+        - "knowledge/public-generalization-policy.md"
+relations_snapshot:
+  parent: null
+  children: []
+  supersedes: []
+  superseded_by: null
+integrity:
+  algorithm: "sha256"
+  canonicalization: "canonical-json-v1"
+  payload_digest: "sha256:d3856f3fd03499114da19da7a85e28676679b8401505af5746853fda1b2a1f3b"

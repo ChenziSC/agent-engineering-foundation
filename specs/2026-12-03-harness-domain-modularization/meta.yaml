@@ -1,0 +1,38 @@
+id: "2026-12-03-harness-domain-modularization"
+title: "Harness 领域模块化与依赖方向门禁"
+status: "archived"
+created_at: "2026-12-03"
+updated_at: "2026-12-03"
+scope:
+  - "packages/harness/"
+  - "skills/specflow/scripts/"
+  - "skills/project-component-governance/scripts/"
+  - "distribution/manifest.yaml"
+  - "knowledge/deterministic-core-boundary.md"
+  - "knowledge/self-hosted-governance.md"
+  - "knowledge/registry.yaml"
+  - "specs/2026-12-03-harness-domain-modularization/"
+relations:
+  parent: null
+  children: []
+  supersedes: []
+  superseded_by: null
+artifacts:
+  spec: "./spec.md"
+  plan: "./plan.md"
+  tasks: "./tasks.md"
+  research: null
+  validation_report: null
+  archive_receipt: "./archive-receipt.yaml"
+  lifecycle_dir: "./lifecycle"
+freshness:
+  status: "current"
+  last_reviewed_at: "2026-12-03"
+  refresh_triggers:
+    - "Harness 领域模块拆分、公开导出或依赖方向门禁变化"
+    - "Specflow 或 Component Registry 确定性模块的权威所有者变化"
+active_context:
+  summary: "实现与全量验证（132 项单测、2 项规模回归、仓库/Doctor/Specflow/Knowledge/Distribution 检查）均已通过，等待维护者决定是否归档、提交或进入第二阶段。"
+  next_task_id: null
+authorization:
+  terminal_transition_confirmed: true
