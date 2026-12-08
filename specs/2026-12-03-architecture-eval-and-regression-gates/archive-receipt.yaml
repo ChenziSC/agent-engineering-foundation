@@ -1,0 +1,96 @@
+schema_version: 1
+receipt_id: "2026-12-03-architecture-eval-and-regression-gates:first-terminal"
+spec_id: "2026-12-03-architecture-eval-and-regression-gates"
+created_at: "2026-12-08T12:15:00Z"
+transition:
+  from: "in-progress"
+  to: "archived"
+authorization:
+  confirmed: true
+  confirmed_at: "2026-12-08T12:15:00Z"
+  authority: "maintainer"
+  evidence_ref: "conversation:2026-12-08:archive-and-merge-to-main"
+snapshot:
+  source_revision: "8f890e7d369e06dea74a2fd2c77dd1023051db10"
+  base_revision: "8dabff1bea1c9fff2353e3360e9b1dbf2f18269f"
+  change:
+    algorithm: "sha256"
+    scope: "merge-candidate"
+    digest: "sha256:ea093740500f6d499efd94afc27cbd7d1ddf39505694d3f8153bd57ecd602766"
+    excludes:
+      - "specs/2026-12-03-architecture-eval-and-regression-gates"
+  artifacts:
+    - role: "spec"
+      path: "./spec.md"
+      digest: "sha256:b2f744c639b2ac72dd8a8c5e8e95fad2a3061cdf0a58ca8225ce161c32523007"
+    - role: "plan"
+      path: "./plan.md"
+      digest: "sha256:65a3c5bcd4e30748920f1ba2ddf0c3f8dcf2e9d5e27aa28ce2f80bdb1cd25369"
+    - role: "tasks"
+      path: "./tasks.md"
+      digest: "sha256:df5ad3604fc3649498201b588c531342e5b025811f3d95011f3cf0a0ee99bd24"
+validation:
+  result: "pass"
+  completed_conditions:
+    - "AC-001"
+    - "AC-002"
+    - "AC-003"
+    - "AC-004"
+    - "AC-005"
+  unresolved_blockers: []
+  evidence_refs:
+    - "commit:8f890e7d369e06dea74a2fd2c77dd1023051db10"
+    - "gate:work:sha256:6af9299b23d7536faa2fd1b54a1db9998a67083f440593fa7f65f64ea4353931"
+    - "snapshot:sha256:ea093740500f6d499efd94afc27cbd7d1ddf39505694d3f8153bd57ecd602766"
+    - "test:npm-test-140-pass"
+    - "test:npm-run-test-scale-2-pass"
+    - "check:repository-check-pass"
+    - "check:knowledge-projection-verified"
+    - "check:git-diff-check"
+knowledge_projection:
+  impact: "reviewed"
+  decisions:
+    - action: "update"
+      knowledge_id: "repository-positioning"
+      target_knowledge_id: null
+      reason: "新增语言无关 AI 友好代码架构设计清单、Skill Eval 失败三路分流聚簇与来源隔离审计门禁，以及 Change Validation 可选双形态回归 Case 与写入安全闸门。"
+      evidence_refs:
+        - "templates/ai-friendly-repository/code-architecture-checklist.md"
+        - "frameworks/skill-eval/scripts/feedback-triage.mjs"
+        - "frameworks/skill-eval/scripts/source-isolation.mjs"
+        - "frameworks/change-validation/scripts/change-validation.mjs"
+        - "packages/harness/README.md"
+        - "knowledge/repository-positioning.md"
+    - action: "still-valid"
+      knowledge_id: "deterministic-core-boundary"
+      target_knowledge_id: null
+      reason: "新增脚本均落在 frameworks/ 稳定确定性所有者下，遵循零运行时依赖与向下依赖方向边界。"
+      evidence_refs:
+        - "frameworks/skill-eval/scripts/feedback-triage.mjs"
+        - "frameworks/skill-eval/scripts/source-isolation.mjs"
+        - "frameworks/change-validation/scripts/change-validation.mjs"
+        - "knowledge/deterministic-core-boundary.md"
+    - action: "still-valid"
+      knowledge_id: "self-hosted-governance"
+      target_knowledge_id: null
+      reason: "仓库自举的 Specflow、Knowledge Projection、Doctor 与 Change Gate 流程保持不变。"
+      evidence_refs:
+        - "distribution/manifest.yaml"
+        - "knowledge/self-hosted-governance.md"
+    - action: "still-valid"
+      knowledge_id: "public-generalization-policy"
+      target_knowledge_id: null
+      reason: "全部新增设计清单、脚本、Schema 与合成测试均已抽象为通用公开资产，不包含任何内部标识或数据。"
+      evidence_refs:
+        - "frameworks/skill-eval/tests/feedback-and-isolation.test.mjs"
+        - "frameworks/change-validation/tests/change-validation.test.mjs"
+        - "knowledge/public-generalization-policy.md"
+relations_snapshot:
+  parent: null
+  children: []
+  supersedes: []
+  superseded_by: null
+integrity:
+  algorithm: "sha256"
+  canonicalization: "canonical-json-v1"
+  payload_digest: "sha256:322d97947e7dc9beb9052919eee1b0067facffc6457e448f1115409a438754c9"
