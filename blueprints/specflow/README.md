@@ -1,8 +1,10 @@
 # Specflow Blueprint
 
-成熟度：Skill 与模板 `usable`；本地 Receipt/Event/Meta、双终态事项 Relation Transaction、Knowledge Projection Registry、Git 摘要与 Change Gate 子集 `reference-implemented`；Active 事项关系事务、三个及以上事项关系事务、跨仓库关系事务与其他 Provider 自动化 `designed`
+成熟度：Skill 与模板 `usable`；本地 Receipt/Event/Meta、双终态事项 Relation Transaction、轻量对齐模式、Knowledge Projection Registry、Git 摘要与 Change Gate 子集 `reference-implemented`；Active 事项关系事务、三个及以上事项关系事务、跨仓库关系事务与其他 Provider 自动化 `designed`
 
 Specflow 用仓库内的 Meta、Spec 和按需产物管理一个研发事项的目标、技术决策、执行拆分和业务生命周期。它优先解决跨会话恢复与可审计性，不要求接入特定 Issue、代码托管或 CI 平台。
+
+> **双模式并行**：本 Blueprint 详述**完整生命周期模式**（`meta.yaml` + Receipt + `lifecycle/`）。面向高频常规迭代、无需维护独立元数据与归档证据链的采用项目，可选用同仓提供的[轻量对齐模式](../../skills/specflow/references/lightweight-alignment.md)（三文档上限 + `alignment: pending|complete` + `agent-foundation specflow alignment check`，实现位于 `packages/harness/src/specflow/alignment.mjs`）。
 
 ## 推荐目录
 
@@ -41,7 +43,7 @@ Agent 执行流程由 [`specflow` Skill](../../skills/specflow/SKILL.md) 定义�
 - [knowledge-projection.template.yaml](../../skills/specflow/assets/knowledge-projection.template.yaml)
 - [knowledge-projection.schema.json](../../skills/specflow/assets/knowledge-projection.schema.json)
 - [archive-checklist.md](../../skills/specflow/assets/archive-checklist.md)
-- [archive-receipt.mjs](../../skills/specflow/scripts/archive-receipt.mjs)
+- [archive-receipt.mjs](../../skills/specflow/scripts/archive-receipt.mjs)（与权威实现 `packages/harness/src/specflow/archive-receipt.mjs` 保持字节一致校验的自包含分发副本）
 
 ## 产物所有权
 

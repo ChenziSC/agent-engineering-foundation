@@ -22,11 +22,7 @@ npm exec --yes --package=agent-engineering-foundation@0.3.0 -- \
 
 面向 Coding Agent 的完整接入决策树、安全边界、授权点和成功标准见 [`Install.md`](Install.md)。对既有项目先运行只读 `init plan`，审阅待新增、复用和冲突文件；Harness 不自动合并同路径的未知内容。
 
-Skill 发布白名单与默认安装建议相互独立。首次接入时，Agent 先运行 `agent-foundation skill recommend`，向用户说明条件性必需理由、接入期和可选能力，并询问 `core`、`full` 或 `core + 可选项`。用户确认后才使用 `--profile` 与可重复的 `--include-skill` 运行只读 Plan；另行取得写入授权后，以相同选择 Apply。首次 Apply 未显式选择 Profile 会失败关闭。
-
-已经完成 Distribution 接入的消费项目会安装一个共享 Update Guard。任一受管 Skill 触发后、执行领域步骤前先运行该 Guard：24 小时 TTL 内只读本地状态，过期才查询 npm `latest`；发现更高稳定版本时用精确版本 CLI 复用安全 Upgrade，成功后重读当前 Skill。普通触发只增加一次本地 Node.js 启动；过期远端检查通常增加约 1 秒，实际更新通常增加数秒。Registry 或升级失败时保留旧版并继续。
-
-Foundation 源码仓属于生产者模式，只使用严格 `.agents/skills -> ../skills` Source Link，不安装 Guard、不查询 npm，也不自更新。手工升级仍可用于诊断、审核和自动更新的回退：
+Skill 推荐 Profile（`core` / `full` / `core + 可选项`）、消费者 24 小时 TTL 共享 Update Guard 与生产者 Source Link 边界见 [`Install.md`](Install.md) 与 [Harness 使用说明](packages/harness/README.md)。手工升级采用精确目标版本，Plan 只读、Apply 保留用户修改并在写入后 Verify：
 
 ```bash
 npm exec --yes --package=agent-engineering-foundation@0.3.0 -- \
@@ -34,8 +30,6 @@ npm exec --yes --package=agent-engineering-foundation@0.3.0 -- \
 npm exec --yes --package=agent-engineering-foundation@0.3.0 -- \
   agent-foundation upgrade apply --target /path/to/adopted-project
 ```
-
-示例中的 `0.3.0` 应替换为维护者批准的目标版本。显式 `upgrade plan/apply` 本身不查询 `latest`；只有消费者共享 Guard 以 24 小时 TTL 查询稳定版本。Plan 只读，Apply 复用 Distribution 的用户修改保护并在写入后 Verify。
 
 ### 从源码开发
 
@@ -74,7 +68,7 @@ node packages/harness/bin/agent-foundation.mjs context resolve --target /path/to
 
 ## 当前能力边界
 
-当前参考实现覆盖：项目初始化与 Doctor、项目级兼容 Skill 安装及版本升级、发布内容校验、Specflow 与 Knowledge 检查、最小上下文解析、Knowledge Projection、本地 Git Merge Candidate、Change Gate、仓库扫描，以及多组确定性契约校验。
+当前参考实现覆盖：项目初始化与 Doctor（含规则体量 85% 提前预警、可选废弃引用扫描、忽略但误跟踪受管副本检测）、项目级兼容 Skill 分发及版本升级、Specflow 双模式检查（完整生命周期 `specflow check` 与轻量对齐 `specflow alignment check`）、Knowledge 双模式路由（中心化 Registry 与去中心化 frontmatter `globs` 轻路由，执行“代码可自描述内容禁入”准入红线）、最小上下文解析与 Knowledge Projection、本地 Git Merge Candidate 与 Change Gate（含控制类 Markdown 保护与 `scripts-only` 语义豁免）、AI 友好代码架构设计清单、Skill Eval 回放/三路失败分流（`eval triage`）/评测来源隔离门禁（`eval source-isolation`）、增量验证双形态回归 Case 与写入安全闸门、仓库依赖方向与脚本同步门禁，以及多组确定性契约校验。
 
 真实 Browser、Design、Coverage、Tracking 和企业研发平台 Adapter，以及完整 Agent Runtime、跨仓库事务仍由采用方或后续实现补齐。本仓提供只接受干净 Commit 的不可变包构建器，以及从版本 Tag 向 npmjs.org 发布固定 tarball并生成 Provenance 的手动 Workflow；不创建 GitHub Release。能力成熟度、证据和缺口的唯一投影见[交付形态与成熟度](docs/交付形态与成熟度.md)。
 

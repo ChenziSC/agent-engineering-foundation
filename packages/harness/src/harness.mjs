@@ -22,12 +22,11 @@ export {
 } from './distribution/skills.mjs';
 export {
   applyDistribution,
-  applyUpgrade,
   planDistribution,
-  planUpgrade,
   recommendSkills,
   verifyDistribution,
 } from './distribution/index.mjs';
+export { applyUpgrade, planUpgrade } from './distribution/upgrade.mjs';
 export { doctorProject } from './doctor/index.mjs';
 export { checkRepository } from './repository/check.mjs';
 

@@ -1,0 +1,33 @@
+impact: "reviewed"
+decisions:
+  - action: "update"
+    knowledge_id: "repository-positioning"
+    target_knowledge_id: null
+    reason: "收口与 deterministic-core-boundary 重复的 Skill 发布与 Guard 细则，并同步 README 与 Harness 模块说明摘要。"
+    evidence_refs:
+      - "README.md"
+      - "packages/harness/README.md"
+      - "knowledge/repository-positioning.md"
+  - action: "update"
+    knowledge_id: "self-hosted-governance"
+    target_knowledge_id: null
+    reason: "收口重复的 GitHub Actions Check 绑定与 Skill 分发规则描述，指向 deterministic-core-boundary 唯一正文，并更新代码入口映射。"
+    evidence_refs:
+      - "knowledge/code-entry-map.yaml"
+      - "knowledge/self-hosted-governance.md"
+  - action: "still-valid"
+    knowledge_id: "deterministic-core-boundary"
+    target_knowledge_id: null
+    reason: "本次仅在既有 packages/harness/src/ 分层内抽取共享只读 Git 封装与细分 distribution 子模块，原有依赖方向和宿主边界未变。"
+    evidence_refs:
+      - "packages/harness/src/shared/git.mjs"
+      - "packages/harness/src/distribution/"
+      - "packages/harness/README.md"
+      - "knowledge/deterministic-core-boundary.md"
+  - action: "still-valid"
+    knowledge_id: "public-generalization-policy"
+    target_knowledge_id: null
+    reason: "文档收敛、测试拆分与只读 Git 封装均不涉及私有组织或内部信息。"
+    evidence_refs:
+      - "docs/交付形态与成熟度.md"
+      - "knowledge/public-generalization-policy.md"

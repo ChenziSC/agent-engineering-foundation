@@ -19,7 +19,7 @@ entries:
       - "repository-positioning"
       - "agent-harness"
       - "content-layering"
-    last_reviewed_at: "2026-12-03"
+    last_reviewed_at: "2026-12-08"
     authoritative_sources:
       - "AGENTS.md"
       - "README.md"
@@ -29,9 +29,9 @@ entries:
       - path: "AGENTS.md"
         digest: "sha256:96a400cd0faba454eb33bdc658595dbdf45cbd98b758aa4cc33c30c74b488e2d"
       - path: "README.md"
-        digest: "sha256:a6367c22500f3afb79bc820141b0717becec4bc9d5e25675f9dfb55b6a0cbb18"
+        digest: "sha256:0f7d9e0a4b87cc836c0045fcd5c3545a9635bced70435554da5ba17c6a02782f"
       - path: "packages/harness/README.md"
-        digest: "sha256:0ebcb7b9f796a84ef1e3d38de2dae0297d31af9f3ccedf94db6da54c4f026af9"
+        digest: "sha256:1b7b191a8a0cf217a95b68ae9cd4f181191c6a62e00e384c5f38e334152f5125"
       - path: "specs/2026-08-05-self-hosted-agent-governance/spec.md"
         digest: "sha256:3b103a2a88c45ad4789d0b20b56064d27fa7aed69035503619e07010b95e9039"
     refresh_triggers:
@@ -45,10 +45,10 @@ entries:
     status_reason: null
     superseded_by: null
     last_projection:
-      spec_id: "2026-12-03-architecture-eval-and-regression-gates"
+      spec_id: "2026-12-08-docs-dedup-and-harness-cleanup"
       action: "update"
-      reviewed_at: "2026-12-03"
-      decision_digest: "sha256:d9aa3a11dc3a422ae7a5c9ea98c2ee593eec16eaa30e3033544889262194456b"
+      reviewed_at: "2026-12-08"
+      decision_digest: "sha256:a85f00b83a3e93b9b53b4aace0e9b23a94f2adaafdb19a2c91ebf2ac71df08f2"
   - id: "deterministic-core-boundary"
     title: "能力准入、宿主边界与确定性代码依赖"
     path: "./deterministic-core-boundary.md"
@@ -65,7 +65,7 @@ entries:
       - "host-boundary"
       - "skill-publication"
       - "dependency-direction"
-    last_reviewed_at: "2026-12-03"
+    last_reviewed_at: "2026-12-08"
     authoritative_sources:
       - "AGENTS.md"
       - "blueprints/skill-runtime/README.md"
@@ -79,7 +79,7 @@ entries:
       - path: "distribution/README.md"
         digest: "sha256:7bff6aaabb406de4ff405dd736449a0f8183333cfad6a45decc46c07dd69cdcd"
       - path: "packages/harness/README.md"
-        digest: "sha256:0ebcb7b9f796a84ef1e3d38de2dae0297d31af9f3ccedf94db6da54c4f026af9"
+        digest: "sha256:1b7b191a8a0cf217a95b68ae9cd4f181191c6a62e00e384c5f38e334152f5125"
     refresh_triggers:
       - "主流 Agent Host 原生能力边界变化"
       - "Harness、Framework、Skill、Package 或 Adapter 依赖方向变化"
@@ -91,10 +91,10 @@ entries:
     status_reason: null
     superseded_by: null
     last_projection:
-      spec_id: "2026-12-03-architecture-eval-and-regression-gates"
+      spec_id: "2026-12-08-docs-dedup-and-harness-cleanup"
       action: "still-valid"
-      reviewed_at: "2026-12-03"
-      decision_digest: "sha256:439ff754426e5fef2814fb8ba3435c89b6fc72cae044e2dc4e72e1364152997b"
+      reviewed_at: "2026-12-08"
+      decision_digest: "sha256:5b4ad79443554b473b887005fa09d53121bcbdbb0032eb803ac6efb0f02fc225"
   - id: "self-hosted-governance"
     title: "仓库自举治理"
     path: "./self-hosted-governance.md"
@@ -113,7 +113,7 @@ entries:
       - "specflow"
       - "knowledge-governance"
       - "traceability"
-    last_reviewed_at: "2026-12-03"
+    last_reviewed_at: "2026-12-08"
     authoritative_sources:
       - "AGENTS.md"
       - "specs/README.md"
@@ -151,10 +151,10 @@ entries:
     status_reason: null
     superseded_by: null
     last_projection:
-      spec_id: "2026-12-03-architecture-eval-and-regression-gates"
-      action: "still-valid"
-      reviewed_at: "2026-12-03"
-      decision_digest: "sha256:f4008179e0302bd706227edc0b5a8a25017ccd58b6011970096779c8b147cfdb"
+      spec_id: "2026-12-08-docs-dedup-and-harness-cleanup"
+      action: "update"
+      reviewed_at: "2026-12-08"
+      decision_digest: "sha256:20748719f5e27ce7654807d7dea34ed9759051a4c3a40471b545e894fbf84715"
   - id: "public-generalization-policy"
     title: "通用能力的公开与脱敏复用"
     path: "./public-generalization-policy.md"
@@ -172,7 +172,7 @@ entries:
       - "public-generalization"
       - "rights-and-redaction"
       - "release-safety"
-    last_reviewed_at: "2026-12-03"
+    last_reviewed_at: "2026-12-08"
     authoritative_sources:
       - "AGENTS.md"
       - "docs/公开发布检查清单.md"
@@ -195,7 +195,7 @@ entries:
     status_reason: null
     superseded_by: null
     last_projection:
-      spec_id: "2026-12-03-architecture-eval-and-regression-gates"
+      spec_id: "2026-12-08-docs-dedup-and-harness-cleanup"
       action: "still-valid"
-      reviewed_at: "2026-12-03"
-      decision_digest: "sha256:4c987fb2fcbc29481eb86ea69abca72a7b82dac2faee727b4088c5b340e93ea5"
+      reviewed_at: "2026-12-08"
+      decision_digest: "sha256:1cf0edbdf361928fea9af0ae6d4be24b334f9f778c46a51f5b9a17f24a0102af"
