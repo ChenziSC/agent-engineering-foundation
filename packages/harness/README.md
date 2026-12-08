@@ -89,6 +89,9 @@ Source Control Adapter 计算不可变 Merge Candidate 和范围摘要；Change 
 ```bash
 node packages/harness/bin/agent-foundation.mjs component check --target /path/to/project
 node packages/harness/bin/agent-foundation.mjs eval run --skill specflow --target /path/to/foundation-repo
+node packages/harness/bin/agent-foundation.mjs eval triage --file /path/to/feedback.json
+node packages/harness/bin/agent-foundation.mjs eval source-isolation init --target /path/to/project
+node packages/harness/bin/agent-foundation.mjs eval source-isolation check --target /path/to/project --policy /path/to/policy.json
 node packages/harness/bin/agent-foundation.mjs evidence check --file /path/to/evidence-bundle.json
 node packages/harness/bin/agent-foundation.mjs checkpoint check --file /path/to/checkpoint.json
 node packages/harness/bin/agent-foundation.mjs change-validation check --file /path/to/change-validation.json
@@ -98,7 +101,7 @@ node packages/harness/bin/agent-foundation.mjs design check --file /path/to/desi
 node packages/harness/bin/agent-foundation.mjs tracking check --file /path/to/event-catalog.json
 ```
 
-这些命令只验证各自声明的窄契约。程序通过不证明业务判断、Evidence 独立性、发布授权或真实环境行为正确。
+这些命令只验证各自声明的窄契约（其中 `eval triage` 仅按三路根因与人工正解门禁聚簇，`eval source-isolation` 是 Git 工作流审计门禁而非操作系统读取沙箱，`change-validation check` 支持可选的 `regression_cases` 生命周期与写入型非生产/清理闸门）。程序通过不证明业务判断、Evidence 独立性、发布授权或真实环境行为正确。
 
 ## 不可变包候选
 

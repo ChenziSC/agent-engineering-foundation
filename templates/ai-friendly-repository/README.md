@@ -15,6 +15,7 @@
 - [代码入口映射示例](knowledge-registry/code-entry-map.example.yaml)
 - [人工检查清单](review-checklist/repository-context-checklist.md)
 - [检查报告模板](review-checklist/repository-context-review-report.template.md)
+- [AI 友好代码架构设计模式与演进清单](code-architecture-checklist.md)
 - [可选的 GitHub Actions 持续治理模板](ci/github-actions.yml)
 - [可选的 GitHub Actions 交付门禁模板](ci/github-actions-delivery.yml)
 
